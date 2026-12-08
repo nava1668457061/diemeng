@@ -237,8 +237,8 @@ const PostFX=(()=>{
   fragmentShader:"varying vec2 vU;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,vU);}"});
  const comp=new THREE.ShaderMaterial({uniforms:{
    tScene:{value:null},tB0:{value:null},tB1:{value:null},tB2:{value:null},
-   bloom:{value:.20},expo:{value:.99},time:{value:0},vig:{value:.07},grain:{value:.004},aber:{value:.00018},
-   soft:{value:.022},lift:{value:.004},sat:{value:1.06},contrast:{value:1.16}
+   bloom:{value:.17},expo:{value:1.01},time:{value:0},vig:{value:.055},grain:{value:.003},aber:{value:.00015},
+   soft:{value:.012},lift:{value:.002},sat:{value:1.10},contrast:{value:1.20}
   },vertexShader:V,fragmentShader:`varying vec2 vU;
    uniform sampler2D tScene,tB0,tB1,tB2;
    uniform float bloom,expo,time,vig,grain,aber,soft,lift,sat,contrast;
@@ -253,7 +253,7 @@ const PostFX=(()=>{
      col.b=texture2D(tScene,uv-d*ab).b;
      // 朦胧弥散柔光：最模糊一级回融，形成柔和景深 / 空气光晕
      vec3 haze=texture2D(tB2,vU).rgb;
-     col=mix(col,col+haze*0.14,soft);
+     col=mix(col,col+haze*0.10,soft);
      // 多级辉光，仅取柔亮部分，高光不刺眼
      vec3 bl=texture2D(tB0,vU).rgb*.42+texture2D(tB1,vU).rgb*.34+texture2D(tB2,vU).rgb*.30;
      col+=bl*bloom;
@@ -653,7 +653,7 @@ function makeLotus(s){const g=new THREE.Group();
  const pad=new THREE.Mesh(new THREE.CircleGeometry(.4,32),softMat(0xffffff,
    {map:tex("lotusPad",lotusPadTexture),rough:.94,side:THREE.DoubleSide,opacity:.98}));
  pad.rotation.x=-Math.PI/2;g.add(pad);
- const f=makeFragment("花");f.scale.setScalar(.55);f.position.y=.18;g.add(f);
+ const f=makeFragment("花",false);f.scale.setScalar(.55);f.position.y=.18;g.add(f);
  g.scale.setScalar(s||1);return g;}
 function rippleRing(pos,color){const m=new THREE.Mesh(new THREE.TorusGeometry(.3,.012,6,32),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.38,depthWrite:false}));
  m.rotation.x=Math.PI/2;m.position.copy(pos);world.add(m);S.ripples.push({mesh:m,t:0});}
@@ -809,7 +809,8 @@ function makePendant(scale,glow,upright){
  if(glow!==0)addGlow(g,0xa8ddcb,glow===undefined?2.2:glow,0);
  g.scale.setScalar(scale||1);return g;
 }
-function makeFragment(type){
+function makeFragment(type,beacon){
+ const showBeacon=beacon!==false;
  const g=new THREE.Group();
  // 每种意象专属色：风=青竹绿 露=冰莹蓝 光=暖阳金 花=绯樱粉 流水=碧水青
  const colors={"风":0x7fd6a8,"露":0x8fd8ef,"光":0xf2d68c,"花":0xf0a8bd,"流水":0x7fc4dd};
@@ -832,22 +833,22 @@ function makeFragment(type){
    for(let i=0;i<3;i++){const pts=[];for(let k=0;k<=12;k++){const x=-.3+k*.05;pts.push(new THREE.Vector3(x,Math.sin(x*10+i*2)*.06-i*.11,0));}
      const curve=new THREE.CatmullRomCurve3(pts);g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,16,.018,6,false),mat));}
  }
- addGlow(g,col,3.4,0);
- // 定位光柱：一道柔和的专属色光晕自意象升起，穿透薄雾，远处一眼可见
- const beam=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:col,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));
- beam.scale.set(1.15,3.6,1);beam.position.y=1.35;g.add(beam);
- // 地面光环：标记意象所在的落点
- const ring=new THREE.Mesh(new THREE.RingGeometry(.34,.46,28),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.6,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
- ring.rotation.x=-Math.PI/2;ring.position.y=-1.15;g.add(ring);
- // 亮晶晶：几颗环绕的闪烁星点，明灭交替
- const stars=[];
- for(let i=0;i<10;i++){
-   const a=i*Math.PI*2/10+Math.random()*.4,rr=.32+Math.random()*.20;
-   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:col,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));
-   sp.scale.setScalar(.17+Math.random()*.12);
-   sp.position.set(Math.cos(a)*rr,(Math.random()-.5)*.46,Math.sin(a)*rr);
-   sp.userData={ph:Math.random()*6.28,base:sp.scale.x};
-   g.add(sp);stars.push(sp);
+ addGlow(g,col,showBeacon?3.4:1.2,0);
+ // 只有真正的意象才有定位光柱、地面光环与闪烁星点；装饰花不带
+ let beam=null,ring=null;const stars=[];
+ if(showBeacon){
+   beam=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:col,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));
+   beam.scale.set(1.15,3.6,1);beam.position.y=1.35;g.add(beam);
+   ring=new THREE.Mesh(new THREE.RingGeometry(.34,.46,28),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.6,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
+   ring.rotation.x=-Math.PI/2;ring.position.y=-1.15;g.add(ring);
+   for(let i=0;i<10;i++){
+     const a=i*Math.PI*2/10+Math.random()*.4,rr=.32+Math.random()*.20;
+     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:col,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));
+     sp.scale.setScalar(.17+Math.random()*.12);
+     sp.position.set(Math.cos(a)*rr,(Math.random()-.5)*.46,Math.sin(a)*rr);
+     sp.userData={ph:Math.random()*6.28,base:sp.scale.x};
+     g.add(sp);stars.push(sp);
+   }
  }
  g.userData={phase:Math.random()*6.28,baseY:0,stars,beam,ring};
  return g;
@@ -1314,8 +1315,8 @@ function sceneAct2(){
   const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,16),hillMat);
   m.position.set((Math.random()-.5)*36,-.5,(Math.random()-.5)*18-14);m.scale.y=.42+Math.random()*.2;world.add(m);}
  // 落花与野花
- for(let i=0;i<18;i++){const side=Math.random()<.5?-1:1;const f=makeFragment("花");f.scale.setScalar(.22+Math.random()*.14);
-   const g=f.children[f.children.length-1];if(g&&g.material)g.material.opacity=.14;
+ for(let i=0;i<18;i++){const side=Math.random()<.5?-1:1;const f=makeFragment("花",false);f.scale.setScalar(.22+Math.random()*.14);
+   const gl=f.children.find(c=>c.isSprite);if(gl&&gl.material)gl.material.opacity=.14;
    f.position.set(side*(2+Math.random()*7),.35+Math.random()*.4,(Math.random()-.5)*24);world.add(f);}
  // 锦鲤、荷叶与随水漂流的落花
  const koiColors=[0xc4a08a,0xe2d9c8,0xc09a8e,0xd3b998];
