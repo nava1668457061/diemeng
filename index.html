@@ -23,8 +23,10 @@ canvas{position:fixed;inset:0;z-index:0;display:block;touch-action:none;}
 #objective .obj-tag{display:inline-block;margin-right:10px;font-size:.72em;letter-spacing:.2em;color:var(--accent);vertical-align:2px;}
 .hbtn{pointer-events:auto;cursor:pointer;width:40px;height:40px;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--ink);font-size:18px;backdrop-filter:blur(6px);transition:transform .25s,background .25s;}
 .hbtn:hover{transform:scale(1.1);background:rgba(233,201,205,.25);}
-#crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:rgba(235,245,242,.75);box-shadow:0 0 8px rgba(200,240,235,.9);transition:all .25s;}
-#crosshair.hot{width:11px;height:11px;margin:-5.5px 0 0 -5.5px;background:transparent;border:1.5px solid var(--accent);box-shadow:0 0 14px var(--accent);}
+#crosshair{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;pointer-events:auto;cursor:pointer;z-index:3;}
+#crosshair::before{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(235,245,242,.9);box-shadow:0 0 10px rgba(200,240,235,.95);transition:all .25s;}
+#crosshair.hot::before{width:14px;height:14px;margin:-7px 0 0 -7px;background:transparent;border:1.6px solid var(--accent);box-shadow:0 0 16px var(--accent);}
+#crosshair:active{transform:scale(.86);}
 #prompt{position:absolute;left:50%;top:calc(50% + 42px);transform:translateX(-50%);padding:10px 22px;border-radius:30px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(8px);box-shadow:0 2px 16px rgba(0,0,0,.3);font-size:17px;letter-spacing:.12em;white-space:nowrap;opacity:0;transition:opacity .3s;}
 #prompt.show{opacity:1;}
 #toast{position:absolute;left:50%;bottom:112px;transform:translate(-50%,10px);max-width:min(720px,90vw);text-align:center;font-size:18px;line-height:1.85;letter-spacing:.08em;padding:10px 24px;border-radius:14px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(8px);box-shadow:0 2px 20px rgba(0,0,0,.3);text-shadow:0 2px 10px rgba(0,0,0,.7);opacity:0;transition:opacity .7s,transform .7s;}
@@ -39,6 +41,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;touch-action:none;}
 #controls{position:absolute;left:18px;bottom:18px;font-size:13px;letter-spacing:.08em;color:var(--ink);opacity:.85;line-height:1.9;padding:8px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);}
 #actionBtn{position:absolute;right:22px;bottom:22px;pointer-events:auto;cursor:pointer;display:none;width:80px;height:80px;border-radius:50%;background:rgba(233,201,205,.28);border:1px solid rgba(233,201,205,.75);color:var(--ink);font-size:17px;letter-spacing:.15em;backdrop-filter:blur(8px);box-shadow:0 0 20px rgba(233,201,205,.25);}
 #actionBtn.show{display:block;animation:pulseBtn 2s ease-in-out infinite;}
+#actionBtn{display:none!important;}
 @keyframes pulseBtn{0%,100%{box-shadow:0 0 12px rgba(233,201,205,.25);}50%{box-shadow:0 0 28px rgba(233,201,205,.55);}}
 #joystick{position:absolute;display:none;width:96px;height:96px;border-radius:50%;border:1px solid var(--line);background:rgba(20,32,40,.35);backdrop-filter:blur(6px);pointer-events:none;}
 #joystick.on{display:block;}
@@ -157,10 +160,10 @@ body.prestart #topbar,body.prestart #controls,body.prestart #mobileControls,body
       <div class="ht-title">— 入 梦 前 · 操 作 说 明 —</div>
       <div class="ht-row desktop-only"><span class="ht-k">行走</span><span>W / A / S / D 或方向键 —— <b>是你在走</b>，镜头随你移动</span></div>
       <div class="ht-row desktop-only"><span class="ht-k">环顾</span><span>按住并拖动鼠标，360° 转头看向四周</span></div>
-      <div class="ht-row desktop-only"><span class="ht-k">交互</span><span>走近发光物件 → 出现「触碰」→ 点击或按 E</span></div>
+      <div class="ht-row desktop-only"><span class="ht-k">交互</span><span>走近发光物件 → 准星亮起 → 点击屏幕中央准星或按 E</span></div>
       <div class="ht-row mobile-only"><span class="ht-k">行走</span><span>按住屏幕左侧摇杆 —— <b>是你在走</b>，镜头随你移动</span></div>
       <div class="ht-row mobile-only"><span class="ht-k">环顾</span><span>在屏幕右侧滑动，360° 转头看向四周</span></div>
-      <div class="ht-row mobile-only"><span class="ht-k">交互</span><span>走近发光物件 → 点右下角「触碰」</span></div>
+      <div class="ht-row mobile-only"><span class="ht-k">交互</span><span>走近发光物件 → 点击屏幕中央准星</span></div>
       <div class="ht-note">看屏幕<b>上方的目标</b>行动；顶部有<b>方向指引</b>帮你找到物件。<br>这是第一人称梦境：<b>移动的是你自己，不是蝴蝶在动。</b></div>
     </div>
     <button id="enterBtn">入 梦</button>
@@ -230,8 +233,8 @@ const PostFX=(()=>{
   fragmentShader:"varying vec2 vU;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,vU);}"});
  const comp=new THREE.ShaderMaterial({uniforms:{
    tScene:{value:null},tB0:{value:null},tB1:{value:null},tB2:{value:null},
-   bloom:{value:.15},expo:{value:.95},time:{value:0},vig:{value:.06},grain:{value:.002},aber:{value:.00012},
-   soft:{value:.012},lift:{value:.004},sat:{value:1.02},contrast:{value:1.16}
+   bloom:{value:.26},expo:{value:.95},time:{value:0},vig:{value:.10},grain:{value:.005},aber:{value:.00022},
+   soft:{value:.055},lift:{value:.014},sat:{value:.96},contrast:{value:1.08}
   },vertexShader:V,fragmentShader:`varying vec2 vU;
    uniform sampler2D tScene,tB0,tB1,tB2;
    uniform float bloom,expo,time,vig,grain,aber,soft,lift,sat,contrast;
@@ -246,7 +249,7 @@ const PostFX=(()=>{
      col.b=texture2D(tScene,uv-d*ab).b;
      // 朦胧弥散柔光：最模糊一级回融，形成柔和景深 / 空气光晕
      vec3 haze=texture2D(tB2,vU).rgb;
-     col=mix(col,col+haze*0.16,soft);
+     col=mix(col,col+haze*0.26,soft);
      // 多级辉光，仅取柔亮部分，高光不刺眼
      vec3 bl=texture2D(tB0,vU).rgb*.42+texture2D(tB1,vU).rgb*.34+texture2D(tB2,vU).rgb*.30;
      col+=bl*bloom;
@@ -1154,7 +1157,7 @@ function scenePrologue(){
  const lampBase=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.06,16),softMat(0x8a7360,{rough:.86}));
  lampBase.position.set(1.55,1.01,-3.2);world.add(lampBase);
  mistPlane(0,1.5,-6,8,5,0xe8d6b4,.025);
- addInteract(pendant,"凝视玉佩",()=>{Sound.chime();feedback("入梦");S.goalFn=null;setObjective("入梦");toast("「枕着它睡吧。」",2600);setTimeout(()=>go(sceneAct1),2200);},6);
+ addInteract(pendant,"凝视玉佩",()=>{Sound.chime();feedback("入梦");S.goalFn=null;setObjective("入梦");toast("外婆把玉佩放进你的掌心。<br>「枕着它睡吧。」",4200);setTimeout(()=>go(sceneAct1),2200);},6);
  P.pos.set(0,1.65,2.4);P.yaw=0;P.pitch=-.08;
  S.goalFn=()=>"凝视玉佩";setObjective("凝视玉佩");
 }
@@ -1222,7 +1225,7 @@ function sceneAct1(){
  for(let i=0;i<8;i++)mistPlane((Math.random()-.5)*20,1+Math.random()*4,(Math.random()-.5)*20,7,5,0xd8ddd0,.025);
  const coc=makeCocoon(0xc2cfc8,0xb3c4c6);coc.position.set(0,2.1,-7);world.add(coc);S.cocoons.push(coc);
  addInteract(coc,"调和 · 风 ＋ 晨露",()=>useOnCocoon(coc,["风","露"],()=>{
-   Sound.chime();feedback("灰蝶苏醒");S.goalFn=()=>"灰蝶苏醒";toast("茧壳舒展，灰蝶初振翅。",3200);
+   Sound.chime();feedback("灰蝶苏醒");S.goalFn=()=>"灰蝶苏醒";toast("茧壳如春雪般舒展消融，灰蝶第一次振翅。",4200);
    spawnButterfly(new THREE.Vector3(0,2.2,-7),0xaec9d2,{scale:1.3,mode:"up"});
    for(let i=0;i<3;i++)setTimeout(()=>spawnButterfly(new THREE.Vector3((Math.random()-.5)*2,2+Math.random(),-7),PALETTE[i+2],{scale:.7,mode:"up"}),i*350);
    setTimeout(()=>go(sceneAct2),4200);
@@ -1322,7 +1325,7 @@ function sceneAct2(){
  function doneCocoon(){S.cocoonDone++;feedback("破茧 "+S.cocoonDone+"/3");
    if(S.cocoonDone>=3){S.goalFn=()=>"川泽复流";
    for(let i=0;i<34;i++)setTimeout(()=>spawnButterfly(new THREE.Vector3((Math.random()-.5)*20,1+Math.random()*4,(Math.random()-.5)*20),PALETTE[i%PALETTE.length],{scale:.4+Math.random()*.3,mode:"wander"}),i*100);
-   Sound.chime();toast("万物之间，本无恒定边界。",4200);
+   Sound.chime();toast("蝶落在花上，花化作光斑，光斑随风散去。<br>万物之间，本无恒定边界。",5000);
    setTimeout(()=>go(sceneAct3),5600);
  }}
  P.pos.set(0,1.65,9);P.yaw=0;P.pitch=-.03;
@@ -1374,7 +1377,7 @@ function sceneAct3(){
      Sound.chime();feedback("两相融");S.goalFn=()=>"梦醒";burst(new THREE.Vector3(0,2.4,-5),0xded4d6,90);
      const t0=performance.now();const fade=()=>{const k=Math.min((performance.now()-t0)/1800,1);heart.material.opacity=.18*(1-k);heart.scale.setScalar(1+k*.4);if(k<1)requestAnimationFrame(fade);else world.remove(heart);};fade();
      S.butterflies.forEach(b=>{b.userData.mode="gather";b.userData.speed=.55+Math.random()*.3;});
-     toast("人与蝶，都同样真实。",3600);
+     toast("蝶群收拢成微光，重新化作一枚温润的玉佩。<br>身为「人」与化而为「蝶」，都同样真实。",5600);
      // 蝶群缓缓聚拢 → 微光渐渐消散 → 云雾转场入梦醒
      const t1=performance.now();const dim=()=>{const k=Math.min((performance.now()-t1)/3000,1);
        scene.fog.density=.038+k*.02;if(k<1)requestAnimationFrame(dim);};dim();
@@ -1414,7 +1417,7 @@ function sceneEnding(){
   s.position.set((Math.random()-.5)*14,.5+Math.random()*5,(Math.random()-.5)*12-2);s.scale.setScalar(.1+Math.random()*.14);
   addDrifter(s,new THREE.Vector3((Math.random()-.5)*.05,.03+Math.random()*.05,0),.1);}
  mistPlane(0,2,-8,12,6,0xffe9bd,.030);
- addInteract(pen,"展开留白画卷",()=>{Sound.chime();feedback("画卷展开");S.goalFn=null;setObjective("画卷展开");toast("晨光落在玉佩上。",2200);setTimeout(()=>go(sceneGallery),1800);},6);
+ addInteract(pen,"展开留白画卷",()=>{Sound.chime();feedback("画卷展开");S.goalFn=null;setObjective("画卷展开");toast("晨光落在枕边的玉佩上。",2600);setTimeout(()=>go(sceneGallery),1800);},6);
  P.pos.set(0,1.65,3);P.yaw=0;P.pitch=0;
  S.goalFn=()=>"轻触玉佩";setObjective("轻触玉佩");
 }
@@ -1448,7 +1451,7 @@ function sceneGallery(){
    setTimeout(()=>{if(S.galleryActive)$("#replayBtn").classList.add("show");},2600);},500+GN*260+1200);
  P.pos.set(0,1.65,4);P.yaw=0;P.pitch=0;
  setObjective("万蝶归来");
- toast("万蝶归画卷 · 点「再入蝶梦」重游",4200);
+ toast("旅途中解救过的蝶，正一只只飞回画卷。<br>点下方「再入蝶梦」可重新游玩。",5200);
 }
 
 /* =================== 流程 =================== */
@@ -1507,7 +1510,7 @@ addEventListener("pointermove",e=>{
 });
 function endPointer(e){
  if(touchJoy&&e.pointerId===touchJoy.id){touchJoy=null;touchMove=null;$("#joystick").classList.remove("on");$("#stick").style.transform="";return;}
- if(look){if(!lookMoved&&e.pointerType!=="touch")interact();look=false;}
+ if(look){if(!lookMoved)interact();look=false;}
 }
 addEventListener("pointerup",endPointer);
 addEventListener("pointercancel",endPointer);
@@ -1534,6 +1537,7 @@ function updateFocus(){
  }
 }
 const crosshair=$("#crosshair");
+crosshair.addEventListener("pointerdown",e=>{e.stopPropagation();e.preventDefault();interact();});
 function updateMove(dt){
  let mx=0,mz=0;
  if(keys.KeyW||keys.ArrowUp)mz+=1;if(keys.KeyS||keys.ArrowDown)mz-=1;
