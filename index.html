@@ -35,7 +35,11 @@ canvas{position:fixed;inset:0;z-index:0;display:block;touch-action:none;}
 #inventory.show{opacity:1;}
 .slot{pointer-events:auto;cursor:pointer;width:52px;height:52px;border-radius:50%;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;backdrop-filter:blur(8px);transition:transform .3s,background .3s,box-shadow .3s;position:relative;}
 .slot .glyph{font-size:24px;line-height:1;color:#dceff0;}
-.slot .lbl{font-size:11px;letter-spacing:.06em;color:var(--dim);margin-top:4px;}
+.slot.frag .glyph{color:var(--fc);text-shadow:0 0 8px var(--fc),0 0 16px var(--fc);animation:fragTwinkle 2.2s ease-in-out infinite;}
+.slot.frag .lbl{color:var(--fc);opacity:.9;}
+.slot.frag{background:rgba(16,28,36,.62);border-color:var(--fc);box-shadow:0 0 14px color-mix(in srgb,var(--fc) 45%,transparent),inset 0 0 10px color-mix(in srgb,var(--fc) 18%,transparent);}
+.slot.frag.selected{background:color-mix(in srgb,var(--fc) 24%,rgba(16,28,36,.62));box-shadow:0 0 24px var(--fc),inset 0 0 14px color-mix(in srgb,var(--fc) 30%,transparent);border-color:var(--fc);}
+@keyframes fragTwinkle{0%,100%{opacity:.82;filter:brightness(.95);}50%{opacity:1;filter:brightness(1.35);}}
 .slot:hover{transform:translateY(-5px);}
 .slot.selected{transform:translateY(-9px) scale(1.08);background:rgba(233,201,205,.28);box-shadow:0 0 20px rgba(233,201,205,.55);border-color:rgba(233,201,205,.7);}
 #controls{position:absolute;left:18px;bottom:18px;font-size:13px;letter-spacing:.08em;color:var(--ink);opacity:.85;line-height:1.9;padding:8px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);}
@@ -806,8 +810,10 @@ function makePendant(scale,glow,upright){
  g.scale.setScalar(scale||1);return g;
 }
 function makeFragment(type){
- const g=new THREE.Group();const colors={"风":0xc6d8cc,"露":0xbfd6dc,"光":0xdfd3ae,"花":0xdcc2c4,"流水":0xb8ced4};
- const col=colors[type];const mat=softMat(col,{rough:.62,metal:.02,emissive:col,emissiveIntensity:.28});
+ const g=new THREE.Group();
+ // 每种意象专属色：风=青竹绿 露=冰莹蓝 光=暖阳金 花=绯樱粉 流水=碧水青
+ const colors={"风":0x7fd6a8,"露":0x8fd8ef,"光":0xf2d68c,"花":0xf0a8bd,"流水":0x7fc4dd};
+ const col=colors[type];const mat=softMat(col,{rough:.38,metal:.12,emissive:col,emissiveIntensity:.72});
  if(type==="风"){
    const t=new THREE.Mesh(new THREE.TorusGeometry(.26,.022,8,28,Math.PI*1.6),mat);t.rotation.x=.5;g.add(t);
    const t2=new THREE.Mesh(new THREE.TorusGeometry(.17,.018,8,24,Math.PI*1.5),mat);t2.rotation.y=1;g.add(t2);
@@ -826,8 +832,18 @@ function makeFragment(type){
    for(let i=0;i<3;i++){const pts=[];for(let k=0;k<=12;k++){const x=-.3+k*.05;pts.push(new THREE.Vector3(x,Math.sin(x*10+i*2)*.06-i*.11,0));}
      const curve=new THREE.CatmullRomCurve3(pts);g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,16,.018,6,false),mat));}
  }
- addGlow(g,col,1.5,0);
- g.userData={phase:Math.random()*6.28,baseY:0};
+ addGlow(g,col,2.6,0);
+ // 亮晶晶：几颗环绕的闪烁星点，明灭交替
+ const stars=[];
+ for(let i=0;i<7;i++){
+   const a=i*Math.PI*2/7+Math.random()*.4,rr=.30+Math.random()*.16;
+   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:col,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));
+   sp.scale.setScalar(.13+Math.random()*.09);
+   sp.position.set(Math.cos(a)*rr,(Math.random()-.5)*.46,Math.sin(a)*rr);
+   sp.userData={ph:Math.random()*6.28,base:sp.scale.x};
+   g.add(sp);stars.push(sp);
+ }
+ g.userData={phase:Math.random()*6.28,baseY:0,stars};
  return g;
 }
 function makeCocoon(color,innerColor){
@@ -1462,10 +1478,13 @@ function go(builder){
 
 /* =================== 背包 UI =================== */
 const GLYPH={"风":"〰","露":"◈","光":"✧","花":"✿","流水":"≋"};
+const FRAGHEX={"风":"#7fd6a8","露":"#8fd8ef","光":"#f2d68c","花":"#f0a8bd","流水":"#7fc4dd"};
 function renderInventory(){
  invEl.innerHTML="";
  S.inventory.forEach(id=>{
-   const d=document.createElement("div");d.className="slot"+(S.selected.includes(id)?" selected":"");
+   const d=document.createElement("div");d.className="slot frag"+(S.selected.includes(id)?" selected":"");
+   const hx=FRAGHEX[id]||"#dceff0";
+   d.style.setProperty("--fc",hx);
    d.innerHTML='<span class="glyph">'+GLYPH[id]+'</span><span class="lbl">'+id+'</span>';
    d.addEventListener("click",e=>{e.stopPropagation();Sound.soft();
      const i=S.selected.indexOf(id);
@@ -1597,7 +1616,8 @@ function updateParticles(dt){
  }
 }
 function updateFloats(dt,t){
- for(const f of S.fragments){if(f.userData.picked)continue;f.position.y=f.userData.baseY+Math.sin(t*1.4+f.userData.phase)*.14;f.rotation.y+=dt*.6;}
+ for(const f of S.fragments){if(f.userData.picked)continue;f.position.y=f.userData.baseY+Math.sin(t*1.4+f.userData.phase)*.14;f.rotation.y+=dt*.6;
+   if(f.userData.stars)for(const sp of f.userData.stars){const k=.55+.45*Math.sin(t*3.1+sp.userData.ph);sp.material.opacity=.35+k*.6;sp.scale.setScalar(sp.userData.base*(.7+k*.6));}}
 }
 function updateDetails(dt,t){
  for(const d of S.drifters){
