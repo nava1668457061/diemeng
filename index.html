@@ -186,7 +186,7 @@ const objectiveEl=$("#objective"),promptEl=$("#prompt"),toastEl=$("#toast"),
 
 /* =================== 渲染器 / 场景 / 相机 =================== */
 const scene=new THREE.Scene();
-scene.fog=new THREE.FogExp2(0xc2ccc4,0.011);
+scene.fog=new THREE.FogExp2(0xcdd8d0,0.008);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.1,220);
 function fitView(){
  const a=innerWidth/innerHeight;
@@ -237,8 +237,8 @@ const PostFX=(()=>{
   fragmentShader:"varying vec2 vU;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,vU);}"});
  const comp=new THREE.ShaderMaterial({uniforms:{
    tScene:{value:null},tB0:{value:null},tB1:{value:null},tB2:{value:null},
-   bloom:{value:.26},expo:{value:.95},time:{value:0},vig:{value:.10},grain:{value:.005},aber:{value:.00022},
-   soft:{value:.055},lift:{value:.014},sat:{value:.96},contrast:{value:1.08}
+   bloom:{value:.20},expo:{value:.99},time:{value:0},vig:{value:.07},grain:{value:.004},aber:{value:.00018},
+   soft:{value:.022},lift:{value:.004},sat:{value:1.06},contrast:{value:1.16}
   },vertexShader:V,fragmentShader:`varying vec2 vU;
    uniform sampler2D tScene,tB0,tB1,tB2;
    uniform float bloom,expo,time,vig,grain,aber,soft,lift,sat,contrast;
@@ -253,7 +253,7 @@ const PostFX=(()=>{
      col.b=texture2D(tScene,uv-d*ab).b;
      // 朦胧弥散柔光：最模糊一级回融，形成柔和景深 / 空气光晕
      vec3 haze=texture2D(tB2,vU).rgb;
-     col=mix(col,col+haze*0.26,soft);
+     col=mix(col,col+haze*0.14,soft);
      // 多级辉光，仅取柔亮部分，高光不刺眼
      vec3 bl=texture2D(tB0,vU).rgb*.42+texture2D(tB1,vU).rgb*.34+texture2D(tB2,vU).rgb*.30;
      col+=bl*bloom;
@@ -316,7 +316,7 @@ const rim=new THREE.PointLight(LIGHT.gold,0.32,36);rim.position.set(-7,6,-13);sc
 const fill=new THREE.DirectionalLight(LIGHT.mist,0.20);fill.position.set(-9,5,11);scene.add(fill);
 function palette(top,bottom,fog,density){
   skyU.top.value.setHex(top);skyU.bottom.value.setHex(bottom);
-  scene.fog.color.setHex(fog);scene.fog.density=density===undefined?.012:density;
+  scene.fog.color.setHex(fog);scene.fog.density=density===undefined?.009:density;
 }
 // 每幕统一铺一层「空气」：远处暖白弥散光幕，令画面通透有雾感
 function atmosphere(color,op){
@@ -813,7 +813,7 @@ function makeFragment(type){
  const g=new THREE.Group();
  // 每种意象专属色：风=青竹绿 露=冰莹蓝 光=暖阳金 花=绯樱粉 流水=碧水青
  const colors={"风":0x7fd6a8,"露":0x8fd8ef,"光":0xf2d68c,"花":0xf0a8bd,"流水":0x7fc4dd};
- const col=colors[type];const mat=softMat(col,{rough:.38,metal:.12,emissive:col,emissiveIntensity:.72});
+ const col=colors[type];const mat=softMat(col,{rough:.30,metal:.10,emissive:col,emissiveIntensity:1.0});
  if(type==="风"){
    const t=new THREE.Mesh(new THREE.TorusGeometry(.26,.022,8,28,Math.PI*1.6),mat);t.rotation.x=.5;g.add(t);
    const t2=new THREE.Mesh(new THREE.TorusGeometry(.17,.018,8,24,Math.PI*1.5),mat);t2.rotation.y=1;g.add(t2);
@@ -832,18 +832,24 @@ function makeFragment(type){
    for(let i=0;i<3;i++){const pts=[];for(let k=0;k<=12;k++){const x=-.3+k*.05;pts.push(new THREE.Vector3(x,Math.sin(x*10+i*2)*.06-i*.11,0));}
      const curve=new THREE.CatmullRomCurve3(pts);g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,16,.018,6,false),mat));}
  }
- addGlow(g,col,2.6,0);
+ addGlow(g,col,3.4,0);
+ // 定位光柱：一道柔和的专属色光晕自意象升起，穿透薄雾，远处一眼可见
+ const beam=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:col,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));
+ beam.scale.set(1.15,3.6,1);beam.position.y=1.35;g.add(beam);
+ // 地面光环：标记意象所在的落点
+ const ring=new THREE.Mesh(new THREE.RingGeometry(.34,.46,28),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.6,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
+ ring.rotation.x=-Math.PI/2;ring.position.y=-1.15;g.add(ring);
  // 亮晶晶：几颗环绕的闪烁星点，明灭交替
  const stars=[];
- for(let i=0;i<7;i++){
-   const a=i*Math.PI*2/7+Math.random()*.4,rr=.30+Math.random()*.16;
+ for(let i=0;i<10;i++){
+   const a=i*Math.PI*2/10+Math.random()*.4,rr=.32+Math.random()*.20;
    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:col,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));
-   sp.scale.setScalar(.13+Math.random()*.09);
+   sp.scale.setScalar(.17+Math.random()*.12);
    sp.position.set(Math.cos(a)*rr,(Math.random()-.5)*.46,Math.sin(a)*rr);
    sp.userData={ph:Math.random()*6.28,base:sp.scale.x};
    g.add(sp);stars.push(sp);
  }
- g.userData={phase:Math.random()*6.28,baseY:0,stars};
+ g.userData={phase:Math.random()*6.28,baseY:0,stars,beam,ring};
  return g;
 }
 function makeCocoon(color,innerColor){
@@ -1094,7 +1100,7 @@ function reeds(count,color){
 
 /* =================== 场景构建 =================== */
 function scenePrologue(){
- palette(0x7b8087,0xc4b8a2,0xb8b0a0,.006);atmosphere(0xf6e6c8,.030);
+ palette(0x8b9098,0xccc2ae,0xc4bcae,.004);atmosphere(0xf6e6c8,.016);
  // 室内卧房：细腻木纹地板
  scene.fog.density=.006;
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),
@@ -1199,7 +1205,7 @@ function bambooForest(){
  }
 }
 function sceneAct1(){
- palette(0x7c928d,0xb8c6b8,0xa4b5a8,.006);atmosphere(0xf3e6c8,.028);
+ palette(0x8ba79c,0xc2d2c4,0xb6c8bc,.004);atmosphere(0xf3e6c8,.014);
  ground(0x8ba89a);bambooForest();
  mountainBackdrop("150,172,166","120,148,140");
  celestialOrb(0xf0e6cc,5,-15,15,-42);
@@ -1285,7 +1291,7 @@ function useOnCocoon(coc,needs,onSolve){
 }
 
 function sceneAct2(){
- palette(0x78968c,0xbbcabb,0xa8bcb0,.006);atmosphere(0xf5e8cc,.028);
+ palette(0x8ba79c,0xc2d2c4,0xb6c8bc,.004);atmosphere(0xf5e8cc,.014);
  ground(0x93b0a3);
  mountainBackdrop("160,182,170","128,156,143");
  celestialOrb(0xf0e8d2,5,15,15,-42);
@@ -1351,7 +1357,7 @@ function sceneAct2(){
 
 const PALETTE=[0x9ab9c0,0xc9a2a6,0xcbb78a,0xa3b2c8,0xbca4ba,0xa6c1a8,0xc9a68e,0xaab8c8,0xc9b694,0xb2a6c2];
 function sceneAct3(){
- palette(0x80859a,0xb6b4be,0xa4a2b0,.006);atmosphere(0xf0e4cf,.026);
+ palette(0x9297a8,0xc4c2cc,0xb4b2c0,.004);atmosphere(0xf0e4cf,.014);
  celestialOrb(0xe8e2d8,5,14,16,-44);
  cloudBank(9,-.6,42,0xcbccd8,.14);
  cloudBank(6,4,52,0xbcc0d2,.09);
@@ -1617,7 +1623,9 @@ function updateParticles(dt){
 }
 function updateFloats(dt,t){
  for(const f of S.fragments){if(f.userData.picked)continue;f.position.y=f.userData.baseY+Math.sin(t*1.4+f.userData.phase)*.14;f.rotation.y+=dt*.6;
-   if(f.userData.stars)for(const sp of f.userData.stars){const k=.55+.45*Math.sin(t*3.1+sp.userData.ph);sp.material.opacity=.35+k*.6;sp.scale.setScalar(sp.userData.base*(.7+k*.6));}}
+   if(f.userData.stars)for(const sp of f.userData.stars){const k=.55+.45*Math.sin(t*3.1+sp.userData.ph);sp.material.opacity=.35+k*.6;sp.scale.setScalar(sp.userData.base*(.7+k*.6));}
+   if(f.userData.beam)f.userData.beam.material.opacity=.38+.22*Math.sin(t*1.9+f.userData.phase);
+   if(f.userData.ring){const p=1+.12*Math.sin(t*2.2+f.userData.phase);f.userData.ring.scale.set(p,p,1);}}
 }
 function updateDetails(dt,t){
  for(const d of S.drifters){
