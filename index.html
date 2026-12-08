@@ -13,7 +13,7 @@ body.light #objective{text-shadow:0 1px 6px rgba(255,255,255,.8);}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 html,body{height:100%;overflow:hidden;background:#101b24;font-family:"Noto Serif SC","Songti SC","STSong",serif;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none;}
 canvas{position:fixed;inset:0;z-index:0;display:block;touch-action:none;}
-#vignette{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 52%,rgba(88,86,78,.16) 100%);}
+#vignette{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 52%,rgba(88,86,78,.08) 100%);}
 #veil{position:fixed;inset:-20%;z-index:40;pointer-events:none;opacity:0;transition:opacity .9s ease;
  background:radial-gradient(40% 35% at 25% 35%,rgba(214,232,232,.9),transparent 70%),radial-gradient(45% 40% at 70% 60%,rgba(214,232,232,.9),transparent 70%),radial-gradient(50% 40% at 45% 90%,rgba(214,232,232,.9),transparent 70%);filter:blur(8px);}
 #veil.on{opacity:1;}
@@ -131,6 +131,8 @@ body.prestart #topbar,body.prestart #controls,body.prestart #mobileControls,body
   #prompt{top:calc(50% + 28px);font-size:13.5px;}
   #replayBtn{font-size:13px;padding:9px 28px;bottom:3%;}
 }
+/* 游戏内不再常驻操作说明：封面已完整说明，避免与目标条重叠、减少画面文字 */
+#controls,#mobileControls{display:none!important;}
 </style>
 </head>
 <body>
@@ -177,7 +179,7 @@ const objectiveEl=$("#objective"),promptEl=$("#prompt"),toastEl=$("#toast"),
 
 /* =================== 渲染器 / 场景 / 相机 =================== */
 const scene=new THREE.Scene();
-scene.fog=new THREE.FogExp2(0xb8c4bb,0.020);
+scene.fog=new THREE.FogExp2(0xc2ccc4,0.011);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.1,220);
 function fitView(){
  const a=innerWidth/innerHeight;
@@ -228,8 +230,8 @@ const PostFX=(()=>{
   fragmentShader:"varying vec2 vU;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,vU);}"});
  const comp=new THREE.ShaderMaterial({uniforms:{
    tScene:{value:null},tB0:{value:null},tB1:{value:null},tB2:{value:null},
-   bloom:{value:.30},expo:{value:.86},time:{value:0},vig:{value:.12},grain:{value:.006},aber:{value:.00035},
-   soft:{value:.10},lift:{value:.020},sat:{value:.88},contrast:{value:.97}
+   bloom:{value:.15},expo:{value:.95},time:{value:0},vig:{value:.06},grain:{value:.002},aber:{value:.00012},
+   soft:{value:.012},lift:{value:.004},sat:{value:1.02},contrast:{value:1.16}
   },vertexShader:V,fragmentShader:`varying vec2 vU;
    uniform sampler2D tScene,tB0,tB1,tB2;
    uniform float bloom,expo,time,vig,grain,aber,soft,lift,sat,contrast;
@@ -244,7 +246,7 @@ const PostFX=(()=>{
      col.b=texture2D(tScene,uv-d*ab).b;
      // 朦胧弥散柔光：最模糊一级回融，形成柔和景深 / 空气光晕
      vec3 haze=texture2D(tB2,vU).rgb;
-     col=mix(col,col+haze*0.30,soft);
+     col=mix(col,col+haze*0.16,soft);
      // 多级辉光，仅取柔亮部分，高光不刺眼
      vec3 bl=texture2D(tB0,vU).rgb*.42+texture2D(tB1,vU).rgb*.34+texture2D(tB2,vU).rgb*.30;
      col+=bl*bloom;
@@ -292,10 +294,10 @@ addEventListener("resize",fitView);
    + 淡金色侧逆主光（丁达尔方向）+ 极弱冷调正面补光
    目标：低对比、朦胧弥散、高光不刺眼、温润清雅 */
 const LIGHT={sky:0xf4ede1,ground:0xb6c0b6,gold:0xf6dda9,mist:0xdfeae2};
-const ambient=new THREE.AmbientLight(0xf7f2e8,0.38);scene.add(ambient);
-const hemi=new THREE.HemisphereLight(LIGHT.sky,LIGHT.ground,0.70);scene.add(hemi);
+const ambient=new THREE.AmbientLight(0xf7f2e8,0.46);scene.add(ambient);
+const hemi=new THREE.HemisphereLight(LIGHT.sky,LIGHT.ground,0.80);scene.add(hemi);
 // 主光：淡金色侧逆，从右后上方斜射；强度低、阴影极软极淡
-const moon=new THREE.DirectionalLight(LIGHT.gold,0.54);moon.position.set(10,13,-15);
+const moon=new THREE.DirectionalLight(LIGHT.gold,0.60);moon.position.set(10,13,-15);
 moon.castShadow=!isCoarse;
 moon.shadow.mapSize.set(512,512);            // 低分辨率阴影贴图 → 边缘更柔
 moon.shadow.camera.left=-24;moon.shadow.camera.right=24;moon.shadow.camera.top=24;moon.shadow.camera.bottom=-24;
@@ -303,11 +305,11 @@ moon.shadow.camera.near=1;moon.shadow.camera.far=60;
 moon.shadow.bias=-.002;moon.shadow.normalBias=.035;moon.shadow.radius=8;
 scene.add(moon);scene.add(moon.target);
 // 侧逆光晕（无阴影，纯氛围弥散）与柔和正面补光
-const rim=new THREE.PointLight(LIGHT.gold,0.30,36);rim.position.set(-7,6,-13);scene.add(rim);
-const fill=new THREE.DirectionalLight(LIGHT.mist,0.16);fill.position.set(-9,5,11);scene.add(fill);
+const rim=new THREE.PointLight(LIGHT.gold,0.32,36);rim.position.set(-7,6,-13);scene.add(rim);
+const fill=new THREE.DirectionalLight(LIGHT.mist,0.20);fill.position.set(-9,5,11);scene.add(fill);
 function palette(top,bottom,fog,density){
   skyU.top.value.setHex(top);skyU.bottom.value.setHex(bottom);
-  scene.fog.color.setHex(fog);scene.fog.density=density===undefined?.020:density;
+  scene.fog.color.setHex(fog);scene.fog.density=density===undefined?.012:density;
 }
 // 每幕统一铺一层「空气」：远处暖白弥散光幕，令画面通透有雾感
 function atmosphere(color,op){
@@ -360,7 +362,23 @@ $("#btnSound").addEventListener("click",function(){Sound.start();const m=Sound.t
 
 /* =================== 小工具 =================== */
 function toast(text,dur){toastEl.innerHTML=text;toastEl.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>toastEl.classList.remove("show"),dur||3600);}
-function setObjective(t){objectiveEl.innerHTML='<span class="obj-tag">目标</span>'+t;objectiveEl.style.opacity=.95;}
+function setObjective(t){objectiveEl.textContent=t;objectiveEl.style.opacity=.95;}
+// 极简措辞：方向指引与准星提示只用一个词，不再堆长句
+function guideWord(label){
+  const m=label.match(/^拾取「(.+?)」/); if(m)return m[1];
+  if(/^调和/.test(label))return "破茧";
+  if(/^邀请/.test(label))return "身影";
+  if(/玉佩|画卷/.test(label))return "玉佩";
+  return "前行";
+}
+function promptWord(label){
+  const m=label.match(/^拾取「(.+?)」/); if(m)return "拾 · "+m[1];
+  if(/^调和/.test(label))return "破茧";
+  if(/^邀请/.test(label))return "邀请";
+  if(/凝视/.test(label))return "凝视";
+  if(/画卷/.test(label))return "展开画卷";
+  return "触碰";
+}
 // 操作成功后的明确反馈：带 ✓ 的醒目横幅，停留 2.3 秒
 let fbT=null;
 function feedback(text){
@@ -370,22 +388,26 @@ function feedback(text){
  promptEl.classList.remove("show");actionBtn.classList.remove("show");
  clearTimeout(fbT);fbT=setTimeout(()=>feedbackEl.classList.remove("show"),2300);
 }
-// 目标方向指引：始终指出最近的可交互物件在哪个方向、还有几步
+// 目标方向指引：先拾齐所有意象 → 再破茧成蝶；始终只给「一个箭头 + 一个词」
 function updateGuide(){
+ // 目标条按当前阶段自动刷新（变化才写 DOM），无需各处手动插文案
+ if(S.goalFn){const g=S.goalFn();if(g&&objectiveEl.textContent!==g)setObjective(g);}
  if(!interactables.length||document.body.classList.contains("prestart")||S.galleryActive){guideEl.classList.remove("show");return;}
+ // 阶段一：还有意象未拾 → 只指意象；阶段二：拾齐 → 指凝茧 / 身影 / 玉佩
+ const picks=interactables.filter(h=>/^拾取/.test(h.userData.it.label));
+ const pool=picks.length?picks:interactables;
  let best=null,bd=1e9;
- for(const h of interactables){const d=camera.position.distanceTo(h.position);if(d<bd){bd=d;best=h;}}
+ for(const h of pool){const d=camera.position.distanceTo(h.position);if(d<bd){bd=d;best=h;}}
  if(!best||focus===best){guideEl.classList.remove("show");return;}
  const dx=best.position.x-camera.position.x,dz=best.position.z-camera.position.z;
  let ang=Math.atan2(dx,-dz)+P.yaw;
  ang=Math.atan2(Math.sin(ang),Math.cos(ang));
- let arrow,word;
- if(Math.abs(ang)<.4){arrow="↑";word="正前方";}
- else if(Math.abs(ang)>2.2){arrow="↻";word="身后";}
- else if(ang>0){arrow="→";word="右前方";}
- else{arrow="←";word="左前方";}
- const dest=best.userData.it.label.replace(/拾取「(.+?)」/,'意象 · $1').replace(/^调和 · /,'凝茧 · ').replace(/^邀请(.+)$/,'身影 · $1');
- guideEl.innerHTML='<span class="g-arrow">'+arrow+'</span>'+word+' · 去触碰「'+dest+'」 · 约 '+Math.max(1,Math.round(bd))+' 步';
+ let arrow;
+ if(Math.abs(ang)<.5)arrow="↑";
+ else if(Math.abs(ang)>2.2)arrow="↻";
+ else if(ang>0)arrow="→";
+ else arrow="←";
+ guideEl.innerHTML='<span class="g-arrow">'+arrow+'</span>'+guideWord(best.userData.it.label);
  guideEl.classList.add("show");
 }
 const SHARED_TEXTURES=new Set();
@@ -393,7 +415,7 @@ function disposeObj(o){o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.ma
 function clearWorld(){
   while(world.children.length){const o=world.children.pop();disposeObj(o);}
   interactables=[];S.fragments=[];S.cocoons=[];S.butterflies=[];S.particles=[];
-  S.inventory=[];S.selected=[];S.cocoonDone=0;S.ended=false;S.busy=false;S.galleryActive=false;
+  S.inventory=[];S.selected=[];S.cocoonDone=0;S.ended=false;S.busy=false;S.galleryActive=false;S.goalFn=null;
   S.invitations={human:false,butterfly:false};S._updateAct3=null;
   renderInventory();focus=null;promptEl.classList.remove("show");actionBtn.classList.remove("show");
   guideEl.classList.remove("show");feedbackEl.classList.remove("show");
@@ -1053,9 +1075,9 @@ function reeds(count,color){
 
 /* =================== 场景构建 =================== */
 function scenePrologue(){
- palette(0x7b8087,0xc4b8a2,0xb8b0a0,.007);atmosphere(0xf6e6c8,.035);
+ palette(0x7b8087,0xc4b8a2,0xb8b0a0,.006);atmosphere(0xf6e6c8,.030);
  // 室内卧房：细腻木纹地板
- scene.fog.density=.007;
+ scene.fog.density=.006;
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),
   softMat(0xffffff,{map:tex("floorWood",()=>woodTexture("#8c7458","#5a4836")),rough:.90}));
  floor.rotation.x=-Math.PI/2;floor.receiveShadow=!isCoarse;world.add(floor);
@@ -1132,10 +1154,9 @@ function scenePrologue(){
  const lampBase=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.06,16),softMat(0x8a7360,{rough:.86}));
  lampBase.position.set(1.55,1.01,-3.2);world.add(lampBase);
  mistPlane(0,1.5,-6,8,5,0xe8d6b4,.025);
- addInteract(pendant,"凝视玉佩",()=>{Sound.chime();feedback("玉佩已凝视 · 入梦");setObjective("序章 · 已完成，即将入梦");toast("外婆把玉佩放进你的掌心。<br>「枕着它睡吧。」",4200);setTimeout(()=>go(sceneAct1),2200);},6);
+ addInteract(pendant,"凝视玉佩",()=>{Sound.chime();feedback("入梦");S.goalFn=null;setObjective("入梦");toast("「枕着它睡吧。」",2600);setTimeout(()=>go(sceneAct1),2200);},6);
  P.pos.set(0,1.65,2.4);P.yaw=0;P.pitch=-.08;
- setObjective("序章 · 暮春之夜");
- toast("走近案几上那枚发光的玉佩，点「触碰」凝视它。<br><span style='opacity:.7;font-size:.85em'>顶部有方向指引，跟着箭头走即可。</span>",5200);
+ S.goalFn=()=>"凝视玉佩";setObjective("凝视玉佩");
 }
 
 function bambooForest(){
@@ -1159,7 +1180,7 @@ function bambooForest(){
  }
 }
 function sceneAct1(){
- palette(0x7c928d,0xb8c6b8,0xa4b5a8,.013);atmosphere(0xf3e6c8,.035);
+ palette(0x7c928d,0xb8c6b8,0xa4b5a8,.006);atmosphere(0xf3e6c8,.028);
  ground(0x8ba89a);bambooForest();
  mountainBackdrop("150,172,166","120,148,140");
  celestialOrb(0xf0e6cc,5,-15,15,-42);
@@ -1201,7 +1222,7 @@ function sceneAct1(){
  for(let i=0;i<8;i++)mistPlane((Math.random()-.5)*20,1+Math.random()*4,(Math.random()-.5)*20,7,5,0xd8ddd0,.025);
  const coc=makeCocoon(0xc2cfc8,0xb3c4c6);coc.position.set(0,2.1,-7);world.add(coc);S.cocoons.push(coc);
  addInteract(coc,"调和 · 风 ＋ 晨露",()=>useOnCocoon(coc,["风","露"],()=>{
-   Sound.chime();feedback("调和成功 · 灰蝶苏醒");setObjective("第一幕 · 已完成，即将前往川泽");toast("茧壳如春雪般舒展消融，灰蝶第一次振翅。",4200);
+   Sound.chime();feedback("灰蝶苏醒");S.goalFn=()=>"灰蝶苏醒";toast("茧壳舒展，灰蝶初振翅。",3200);
    spawnButterfly(new THREE.Vector3(0,2.2,-7),0xaec9d2,{scale:1.3,mode:"up"});
    for(let i=0;i<3;i++)setTimeout(()=>spawnButterfly(new THREE.Vector3((Math.random()-.5)*2,2+Math.random(),-7),PALETTE[i+2],{scale:.7,mode:"up"}),i*350);
    setTimeout(()=>go(sceneAct2),4200);
@@ -1209,16 +1230,14 @@ function sceneAct1(){
  placeFragment("风",-4,1.4,-4);placeFragment("露",4,1.4,-5);
  for(let i=0;i<7;i++)spawnButterfly(new THREE.Vector3((Math.random()-.5)*12,2+Math.random()*3,-2-Math.random()*14),PALETTE[i%PALETTE.length],{scale:.34+Math.random()*.14});
  P.pos.set(0,1.65,5);P.yaw=0;P.pitch=-.04;
- setObjective("第一幕 · 拾取「风」「晨露」→ 唤醒灰蝶（0/2）");
- toast("先走近两只发光的意象，点「触碰」拾取；<br>再点下方图标选中它们，去触碰竹林深处的凝茧。",5600);
+ S.goalFn=()=>S.fragments.length>0?"拾意象 "+(2-S.fragments.length)+"/2":"破茧成蝶";
+ setObjective("拾意象 0/2");
 }
 function placeFragment(type,x,y,z){const f=makeFragment(type);f.position.set(x,y,z);f.userData.baseY=y;world.add(f);
  S.fragments.push(f);
  addInteract(f,"拾取「"+type+"」",()=>{
-   if(S.inventory.includes(type)){toast("「"+type+"」已在下方意象栏里了。");return;}
-   S.inventory.push(type);Sound.chime();feedback("拾得「"+type+"」· 已收 "+S.inventory.length+" 枚");
-   setObjective("第一幕 · 拾取「风」「晨露」→ 唤醒灰蝶（"+S.inventory.length+"/2）");
-   toast("拾得意象 · "+type+"。选中下方两枚意象，再去触碰凝茧。",3600);renderInventory();
+   if(S.inventory.includes(type)){toast("已有 "+type);return;}
+   S.inventory.push(type);Sound.chime();feedback("拾得 "+type);renderInventory();
    f.userData.picked=true;world.remove(f);S.fragments=S.fragments.filter(v=>v!==f);
    interactables=interactables.filter(h=>h.userData.it.label!=="拾取「"+type+"」");
  },6);
@@ -1226,8 +1245,8 @@ function placeFragment(type,x,y,z){const f=makeFragment(type);f.position.set(x,y
 function useOnCocoon(coc,needs,onSolve){
  if(S.busy)return;
  if(coc.userData.melting)return;
- const ok=needs.every(n=>S.selected.includes(n));
- if(!ok){toast("还差一步：先点下方图标选中 <b>"+needs.join(" ＋ ")+"</b> 两枚意象，再回来触碰凝茧。");Sound.soft();return;}
+ const ok=needs.every(n=>S.inventory.includes(n)||S.selected.includes(n));
+ if(!ok){toast("先拾齐意象");Sound.soft();return;}
  S.busy=true;coc.userData.melting=true;Sound.chime();
  const p=coc.getWorldPosition(new THREE.Vector3());burst(p,0xd8efea,54);
  coc.userData.shell.material.transparent=true;
@@ -1247,7 +1266,7 @@ function useOnCocoon(coc,needs,onSolve){
 }
 
 function sceneAct2(){
- palette(0x78968c,0xbbcabb,0xa8bcb0,.013);atmosphere(0xf5e8cc,.035);
+ palette(0x78968c,0xbbcabb,0xa8bcb0,.006);atmosphere(0xf5e8cc,.028);
  ground(0x93b0a3);
  mountainBackdrop("160,182,170","128,156,143");
  celestialOrb(0xf0e8d2,5,15,15,-42);
@@ -1300,21 +1319,20 @@ function sceneAct2(){
    doneCocoon();}),6);
  addInteract(c3,"调和 · 晨露 ＋ 光",()=>useOnCocoon(c3,["露","光"],()=>{spawnButterfly(new THREE.Vector3(5,2,-5),0xcfc19c,{scale:1.2,mode:"up"});burst(new THREE.Vector3(5,1.8,-5),0xf0e0aa,40);doneCocoon();}),6);
  placeFragment("光",-7,1.5,-2);placeFragment("花",-3,1.2,-9);placeFragment("风",7,1.5,-3);placeFragment("流水",3,1.2,-11);placeFragment("露",-6,1.4,-11);
- function doneCocoon(){S.cocoonDone++;feedback("凝茧已解 · "+S.cocoonDone+"/3");
-   setObjective("第二幕 · 解开三处凝茧（"+S.cocoonDone+"/3）");
-   if(S.cocoonDone>=3){setObjective("第二幕 · 已完成，即将前往蝶台");
+ function doneCocoon(){S.cocoonDone++;feedback("破茧 "+S.cocoonDone+"/3");
+   if(S.cocoonDone>=3){S.goalFn=()=>"川泽复流";
    for(let i=0;i<34;i++)setTimeout(()=>spawnButterfly(new THREE.Vector3((Math.random()-.5)*20,1+Math.random()*4,(Math.random()-.5)*20),PALETTE[i%PALETTE.length],{scale:.4+Math.random()*.3,mode:"wander"}),i*100);
-   Sound.chime();feedback("三处凝茧全解 · 川泽复流");toast("蝶落在花上，花化作光斑，光斑随风散去。<br>万物之间，本无恒定边界。",5000);
+   Sound.chime();toast("万物之间，本无恒定边界。",4200);
    setTimeout(()=>go(sceneAct3),5600);
  }}
  P.pos.set(0,1.65,9);P.yaw=0;P.pitch=-.03;
- setObjective("第二幕 · 解开三处凝茧（0/3）");
- toast("拾取林间意象，按每处凝茧的提示选中两枚，<br>再点「触碰」调和。三处解开后川泽重新流动。",5600);
+ S.goalFn=()=>S.fragments.length>0?"拾意象 "+(5-S.fragments.length)+"/5":"破茧 "+S.cocoonDone+"/3";
+ setObjective("拾意象 0/5");
 }
 
 const PALETTE=[0x9ab9c0,0xc9a2a6,0xcbb78a,0xa3b2c8,0xbca4ba,0xa6c1a8,0xc9a68e,0xaab8c8,0xc9b694,0xb2a6c2];
 function sceneAct3(){
- palette(0x80859a,0xb6b4be,0xa4a2b0,.013);atmosphere(0xf0e4cf,.032);
+ palette(0x80859a,0xb6b4be,0xa4a2b0,.006);atmosphere(0xf0e4cf,.026);
  celestialOrb(0xe8e2d8,5,14,16,-44);
  cloudBank(9,-.6,42,0xcbccd8,.14);
  cloudBank(6,4,52,0xbcc0d2,.09);
@@ -1340,11 +1358,11 @@ function sceneAct3(){
  heart.position.set(0,2.6,-5);world.add(heart);
  const human=robeFigure(-1.6,-5,{color:0x6e7d89,trim:0xc4b79a,lapel:0xe3e5df,scale:1.12});human.rotation.y=.5;
  const humanHit=addInteract(human,"邀请沉静的自己",()=>{
-   if(S.invitations.human)return;S.invitations.human=true;Sound.soft();feedback("已邀请沉静的自己 · 1/2");setObjective("第三幕 · 邀请两道身影（1/2）");toast("你向那个恪守规矩的自己，伸出手。再去邀请那只蝶。");invite(human,new THREE.Vector3(0,0,-5));checkMerge();},6);
+   if(S.invitations.human)return;S.invitations.human=true;Sound.soft();feedback("已邀 "+(S.invitations.butterfly?2:1)+"/2");invite(human,new THREE.Vector3(0,0,-5));checkMerge();},6);
  const bf=makeButterfly(0xc9aeb0,1.5);bf.position.set(1.7,2,-5);world.add(bf);
  S.butterflies.push(bf);
  addInteract(bf,"邀请自由的自己",()=>{
-   if(S.invitations.butterfly)return;S.invitations.butterfly=true;Sound.soft();feedback("已邀请自由的自己 · "+(S.invitations.human?2:1)+"/2");setObjective("第三幕 · 邀请两道身影（"+(S.invitations.human?2:1)+"/2）");toast("你向那只无拘无束的蝶，伸出手。"+(S.invitations.human?"":"还需邀请另一道身影。"));invite(bf,new THREE.Vector3(0,2.1,-5));checkMerge();},6);
+   if(S.invitations.butterfly)return;S.invitations.butterfly=true;Sound.soft();feedback("已邀 "+(S.invitations.human?2:1)+"/2");invite(bf,new THREE.Vector3(0,2.1,-5));checkMerge();},6);
  for(let i=0;i<24;i++)spawnButterfly(new THREE.Vector3((Math.random()-.5)*18,2+Math.random()*6,(Math.random()-.5)*18-6),PALETTE[i%PALETTE.length],{scale:.42+Math.random()*.3,mode:"wander"});
  for(let i=0;i<22;i++){const a=i/22*6.28;
   spawnButterfly(new THREE.Vector3(Math.cos(a)*3.8,2.6+Math.sin(a*2)*.7,-5+Math.sin(a)*3.8),PALETTE[i%PALETTE.length],
@@ -1353,10 +1371,10 @@ function sceneAct3(){
  function invite(obj,target){invites.push({obj,target,t:0});}
  function checkMerge(){if(S.invitations.human&&S.invitations.butterfly&&!S.ended){
    S.ended=true;setTimeout(()=>{
-     Sound.chime();feedback("两道身影相融 · 第三幕完成");setObjective("第三幕 · 已完成，即将梦醒");burst(new THREE.Vector3(0,2.4,-5),0xded4d6,90);
+     Sound.chime();feedback("两相融");S.goalFn=()=>"梦醒";burst(new THREE.Vector3(0,2.4,-5),0xded4d6,90);
      const t0=performance.now();const fade=()=>{const k=Math.min((performance.now()-t0)/1800,1);heart.material.opacity=.18*(1-k);heart.scale.setScalar(1+k*.4);if(k<1)requestAnimationFrame(fade);else world.remove(heart);};fade();
      S.butterflies.forEach(b=>{b.userData.mode="gather";b.userData.speed=.55+Math.random()*.3;});
-     toast("蝶群收拢成微光，重新化作一枚温润的玉佩。<br>身为「人」与化而为「蝶」，都同样真实。",5600);
+     toast("人与蝶，都同样真实。",3600);
      // 蝶群缓缓聚拢 → 微光渐渐消散 → 云雾转场入梦醒
      const t1=performance.now();const dim=()=>{const k=Math.min((performance.now()-t1)/3000,1);
        scene.fog.density=.038+k*.02;if(k<1)requestAnimationFrame(dim);};dim();
@@ -1367,13 +1385,13 @@ function sceneAct3(){
    invites.forEach(v=>{v.t=Math.min(v.t+dt*.55,1);v.obj.position.lerp(v.target,v.t*.12);v.obj.rotation.y+=dt*.5;});
  };
  P.pos.set(0,1.65,5.5);P.yaw=0;P.pitch=0;
- setObjective("第三幕 · 邀请两道身影（0/2）");
- toast("走近石台上那道人影与那只大蝶，<br>分别点「触碰」邀请它们，两道身影便会相融。",5200);
+ S.goalFn=()=>"邀身影 "+((S.invitations.human?1:0)+(S.invitations.butterfly?1:0))+"/2";
+ setObjective("邀身影 0/2");
 }
 
 function sceneEnding(){
  document.body.classList.add("light");
- palette(0xc6b79a,0xded2ba,0xccc0a8,.010);atmosphere(0xfff0d4,.032);
+ palette(0xc6b79a,0xded2ba,0xccc0a8,.005);atmosphere(0xfff0d4,.026);
  ground(0xd8ccb6);
  mountainBackdrop("206,196,176","180,170,150");
  celestialOrb(0xffe9c4,5,16,15,-42);
@@ -1396,16 +1414,15 @@ function sceneEnding(){
   s.position.set((Math.random()-.5)*14,.5+Math.random()*5,(Math.random()-.5)*12-2);s.scale.setScalar(.1+Math.random()*.14);
   addDrifter(s,new THREE.Vector3((Math.random()-.5)*.05,.03+Math.random()*.05,0),.1);}
  mistPlane(0,2,-8,12,6,0xffe9bd,.030);
- addInteract(pen,"展开留白画卷",()=>{Sound.chime();feedback("玉佩已触碰 · 画卷展开");setObjective("终章 · 已完成，画卷展开中");toast("晨光落在枕边的玉佩上。",2600);setTimeout(()=>go(sceneGallery),1800);},6);
+ addInteract(pen,"展开留白画卷",()=>{Sound.chime();feedback("画卷展开");S.goalFn=null;setObjective("画卷展开");toast("晨光落在玉佩上。",2200);setTimeout(()=>go(sceneGallery),1800);},6);
  P.pos.set(0,1.65,3);P.yaw=0;P.pitch=0;
- setObjective("终章 · 走近枕边玉佩，点「触碰」");
- toast("晨光破晓。走近石座上那枚玉佩，点「触碰」展开画卷。",5000);
+ S.goalFn=()=>"轻触玉佩";setObjective("轻触玉佩");
 }
 
 function sceneGallery(){
  S.galleryActive=true;
  document.body.classList.add("light");
- palette(0xaea892,0xd8d0bc,0xc6bfac,.009);atmosphere(0xfff2dc,.030);
+ palette(0xaea892,0xd8d0bc,0xc6bfac,.005);atmosphere(0xfff2dc,.024);
  ground(0xd2cbb8);
  mountainBackdrop("206,198,180","182,174,158");
  celestialOrb(0xfff4dc,8,16,14,-42);
@@ -1430,8 +1447,8 @@ function sceneGallery(){
  setTimeout(()=>{if(!S.galleryActive)return;quoteEl.classList.add("show");
    setTimeout(()=>{if(S.galleryActive)$("#replayBtn").classList.add("show");},2600);},500+GN*260+1200);
  P.pos.set(0,1.65,4);P.yaw=0;P.pitch=0;
- setObjective("留白画卷 · 万蝶归来（点「再入蝶梦」可重玩）");
- feedback("通关完成 · 万蝶归来");toast("旅途中解救过的蝶，正一只只飞回画卷。<br>点下方「再入蝶梦」可重新游玩。",5200);
+ setObjective("万蝶归来");
+ toast("万蝶归画卷 · 点「再入蝶梦」重游",4200);
 }
 
 /* =================== 流程 =================== */
@@ -1512,7 +1529,7 @@ function updateFocus(){
  }
  if(best!==focus){focus=best;
    crosshair.classList.toggle("hot",!!best);
-   if(best){promptEl.textContent=best.userData.it.label;promptEl.classList.add("show");actionBtn.classList.add("show");}
+   if(best){promptEl.textContent=promptWord(best.userData.it.label);promptEl.classList.add("show");actionBtn.classList.add("show");}
    else{promptEl.classList.remove("show");actionBtn.classList.remove("show");}
  }
 }
