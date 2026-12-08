@@ -19,24 +19,25 @@ canvas{position:fixed;inset:0;z-index:0;display:block;touch-action:none;}
 #veil.on{opacity:1;}
 #hud{position:fixed;inset:0;z-index:10;pointer-events:none;}
 #topbar{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;}
-#objective{font-size:14px;letter-spacing:.22em;color:var(--ink);text-shadow:0 2px 12px rgba(0,0,0,.8);white-space:nowrap;opacity:.9;transition:opacity .6s;}
-.hbtn{pointer-events:auto;cursor:pointer;width:36px;height:36px;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--ink);font-size:15px;backdrop-filter:blur(6px);transition:transform .25s,background .25s;}
+#objective{font-size:19px;letter-spacing:.1em;color:var(--ink);padding:9px 20px;border-radius:30px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(8px);box-shadow:0 2px 18px rgba(0,0,0,.28);white-space:nowrap;opacity:.95;transition:opacity .6s;}
+#objective .obj-tag{display:inline-block;margin-right:10px;font-size:.72em;letter-spacing:.2em;color:var(--accent);vertical-align:2px;}
+.hbtn{pointer-events:auto;cursor:pointer;width:40px;height:40px;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--ink);font-size:18px;backdrop-filter:blur(6px);transition:transform .25s,background .25s;}
 .hbtn:hover{transform:scale(1.1);background:rgba(233,201,205,.25);}
 #crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:rgba(235,245,242,.75);box-shadow:0 0 8px rgba(200,240,235,.9);transition:all .25s;}
 #crosshair.hot{width:11px;height:11px;margin:-5.5px 0 0 -5.5px;background:transparent;border:1.5px solid var(--accent);box-shadow:0 0 14px var(--accent);}
-#prompt{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);padding:8px 18px;border-radius:30px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(8px);font-size:13px;letter-spacing:.18em;white-space:nowrap;opacity:0;transition:opacity .3s;}
+#prompt{position:absolute;left:50%;top:calc(50% + 42px);transform:translateX(-50%);padding:10px 22px;border-radius:30px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(8px);box-shadow:0 2px 16px rgba(0,0,0,.3);font-size:17px;letter-spacing:.12em;white-space:nowrap;opacity:0;transition:opacity .3s;}
 #prompt.show{opacity:1;}
-#toast{position:absolute;left:50%;bottom:112px;transform:translate(-50%,10px);max-width:min(660px,86vw);text-align:center;font-size:15px;line-height:1.9;letter-spacing:.12em;text-shadow:0 2px 14px rgba(0,0,0,.9);opacity:0;transition:opacity .7s,transform .7s;}
+#toast{position:absolute;left:50%;bottom:112px;transform:translate(-50%,10px);max-width:min(720px,90vw);text-align:center;font-size:18px;line-height:1.85;letter-spacing:.08em;padding:10px 24px;border-radius:14px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(8px);box-shadow:0 2px 20px rgba(0,0,0,.3);text-shadow:0 2px 10px rgba(0,0,0,.7);opacity:0;transition:opacity .7s,transform .7s;}
 #toast.show{opacity:1;transform:translate(-50%,0);}
 #inventory{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:12px;opacity:0;transition:opacity .6s;}
 #inventory.show{opacity:1;}
 .slot{pointer-events:auto;cursor:pointer;width:52px;height:52px;border-radius:50%;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;backdrop-filter:blur(8px);transition:transform .3s,background .3s,box-shadow .3s;position:relative;}
-.slot .glyph{font-size:21px;line-height:1;color:#dceff0;}
-.slot .lbl{font-size:9px;letter-spacing:.1em;color:var(--dim);margin-top:3px;}
+.slot .glyph{font-size:24px;line-height:1;color:#dceff0;}
+.slot .lbl{font-size:11px;letter-spacing:.06em;color:var(--dim);margin-top:4px;}
 .slot:hover{transform:translateY(-5px);}
 .slot.selected{transform:translateY(-9px) scale(1.08);background:rgba(233,201,205,.28);box-shadow:0 0 20px rgba(233,201,205,.55);border-color:rgba(233,201,205,.7);}
-#controls{position:absolute;left:18px;bottom:18px;font-size:11px;letter-spacing:.12em;color:var(--dim);opacity:.65;line-height:1.8;}
-#actionBtn{position:absolute;right:22px;bottom:22px;pointer-events:auto;cursor:pointer;display:none;width:72px;height:72px;border-radius:50%;background:rgba(233,201,205,.22);border:1px solid rgba(233,201,205,.6);color:var(--ink);font-size:14px;letter-spacing:.15em;backdrop-filter:blur(8px);box-shadow:0 0 20px rgba(233,201,205,.25);}
+#controls{position:absolute;left:18px;bottom:18px;font-size:13px;letter-spacing:.08em;color:var(--ink);opacity:.85;line-height:1.9;padding:8px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);}
+#actionBtn{position:absolute;right:22px;bottom:22px;pointer-events:auto;cursor:pointer;display:none;width:80px;height:80px;border-radius:50%;background:rgba(233,201,205,.28);border:1px solid rgba(233,201,205,.75);color:var(--ink);font-size:17px;letter-spacing:.15em;backdrop-filter:blur(8px);box-shadow:0 0 20px rgba(233,201,205,.25);}
 #actionBtn.show{display:block;animation:pulseBtn 2s ease-in-out infinite;}
 @keyframes pulseBtn{0%,100%{box-shadow:0 0 12px rgba(233,201,205,.25);}50%{box-shadow:0 0 28px rgba(233,201,205,.55);}}
 #joystick{position:absolute;display:none;width:96px;height:96px;border-radius:50%;border:1px solid var(--line);background:rgba(20,32,40,.35);backdrop-filter:blur(6px);pointer-events:none;}
@@ -45,42 +46,91 @@ canvas{position:fixed;inset:0;z-index:0;display:block;touch-action:none;}
 #intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,rgba(24,42,52,.45),rgba(10,18,25,.88));pointer-events:auto;transition:opacity 1s;}
 #intro.hide{opacity:0;pointer-events:none;}
 #intro h1{font-size:clamp(62px,12vw,116px);font-weight:400;letter-spacing:.4em;text-indent:.4em;text-shadow:0 0 50px rgba(185,225,220,.5);}
-#intro p{margin-top:16px;font-size:15px;letter-spacing:.5em;text-indent:.5em;color:var(--dim);}
-#enterBtn{margin-top:58px;padding:13px 50px;font-size:16px;letter-spacing:.5em;text-indent:.5em;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:40px;cursor:pointer;transition:all .5s;}
+#intro p{margin-top:14px;font-size:17px;letter-spacing:.42em;text-indent:.42em;color:var(--dim);}
+#enterBtn{margin-top:30px;padding:14px 56px;font-size:18px;letter-spacing:.5em;text-indent:.5em;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:40px;cursor:pointer;transition:all .5s;}
 #enterBtn:hover{background:rgba(233,201,205,.25);box-shadow:0 0 26px rgba(233,201,205,.4);}
-#quote{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);font-size:clamp(15px,2.4vw,20px);letter-spacing:.35em;text-indent:.35em;color:#4b554f;opacity:0;transition:opacity 2.5s;text-shadow:0 1px 0 rgba(255,255,255,.5);white-space:nowrap;}
+#quote{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);font-size:clamp(17px,2.6vw,22px);letter-spacing:.35em;text-indent:.35em;color:#4b554f;opacity:0;transition:opacity 2.5s;text-shadow:0 1px 0 rgba(255,255,255,.5);white-space:nowrap;}
 #quote.show{opacity:.95;}
-#replayBtn{position:absolute;left:50%;bottom:5%;transform:translate(-50%,14px);pointer-events:none;cursor:pointer;padding:11px 40px;font-size:13px;letter-spacing:.4em;text-indent:.4em;color:#5a635c;background:rgba(252,249,240,.5);border:1px solid rgba(90,99,92,.4);border-radius:40px;backdrop-filter:blur(6px);opacity:0;transition:opacity .9s,transform .9s,background .3s;}
+#replayBtn{position:absolute;left:50%;bottom:5%;transform:translate(-50%,14px);pointer-events:none;cursor:pointer;padding:13px 46px;font-size:16px;letter-spacing:.4em;text-indent:.4em;color:#5a635c;background:rgba(252,249,240,.5);border:1px solid rgba(90,99,92,.4);border-radius:40px;backdrop-filter:blur(6px);opacity:0;transition:opacity .9s,transform .9s,background .3s;}
 #replayBtn.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;}
 #replayBtn:hover{background:rgba(233,201,205,.4);}
-#mobileControls{display:none;position:absolute;left:14px;top:14px;font-size:11px;letter-spacing:.15em;color:var(--dim);opacity:.75;}
+#mobileControls{display:none;position:absolute;left:14px;top:14px;font-size:13px;letter-spacing:.08em;color:var(--ink);opacity:.9;padding:7px 13px;border-radius:10px;background:var(--panel);border:1px solid var(--line);}
 #rotateHint{display:none;position:fixed;inset:0;z-index:60;background:radial-gradient(ellipse at 50% 40%,#1c303a,#0a1219);align-items:center;justify-content:center;flex-direction:column;gap:22px;text-align:center;padding:24px;color:var(--ink);}
 .phone-icon{width:52px;height:88px;border:2px solid rgba(210,235,232,.7);border-radius:12px;position:relative;transform:rotate(90deg);box-shadow:0 0 26px rgba(170,220,215,.2);}
 .phone-icon::before{content:"";position:absolute;left:50%;bottom:6px;transform:translateX(-50%);width:18px;height:2px;border-radius:2px;background:rgba(210,235,232,.5);}
 .phone-icon span{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:1px solid rgba(210,235,232,.35);}
-.rotate-title{font-size:20px;letter-spacing:.35em;text-indent:.35em;}
-.rotate-sub{font-size:13px;letter-spacing:.2em;color:var(--dim);}
+.rotate-title{font-size:24px;letter-spacing:.28em;text-indent:.28em;}
+.rotate-sub{font-size:16px;letter-spacing:.12em;color:var(--dim);}
 @media (orientation:portrait) and (pointer:coarse) and (max-width:900px){
   #rotateHint{display:flex;}
 }
-body.prestart #topbar,body.prestart #controls,body.prestart #mobileControls,body.prestart #crosshair,body.prestart #objective,body.prestart #prompt,body.prestart #actionBtn,body.prestart #inventory,body.prestart #replayBtn{display:none!important;}
+body.prestart #topbar,body.prestart #controls,body.prestart #mobileControls,body.prestart #crosshair,body.prestart #objective,body.prestart #prompt,body.prestart #actionBtn,body.prestart #inventory,body.prestart #replayBtn,body.prestart #guide,body.prestart #feedback{display:none!important;}
 @media (orientation:landscape) and (pointer:coarse){
-  #intro h1{font-size:70px;}
-  #intro p{margin-top:10px;font-size:13px;}
-  #enterBtn{margin-top:30px;padding:10px 40px;font-size:14px;}
+  #intro h1{font-size:60px;}
+  #intro p{margin-top:8px;font-size:14px;}
+  #enterBtn{margin-top:16px;padding:10px 40px;font-size:15px;}
   #controls{display:none;}
-  #mobileControls{display:block;}
-  #objective{font-size:12px;letter-spacing:.14em;}
-  #topbar{top:10px;}
-  #inventory{bottom:10px;gap:10px;}
-  .slot{width:44px;height:44px;}
-  .slot .glyph{font-size:18px;}
-  .slot .lbl{font-size:8px;}
-  #actionBtn{width:60px;height:60px;right:14px;bottom:12px;font-size:12px;}
-  #toast{bottom:72px;font-size:13px;line-height:1.7;}
-  #prompt{top:calc(50% + 28px);font-size:12px;padding:6px 14px;}
+  #mobileControls{display:block;font-size:12px;}
+  #objective{font-size:15px;letter-spacing:.06em;padding:6px 15px;}
+  #topbar{top:8px;}
+  #inventory{bottom:8px;gap:9px;}
+  .slot{width:46px;height:46px;}
+  .slot .glyph{font-size:20px;}
+  .slot .lbl{font-size:10px;}
+  #actionBtn{width:62px;height:62px;right:14px;bottom:12px;font-size:14px;}
+  #toast{bottom:66px;font-size:15px;line-height:1.7;padding:8px 18px;}
+  #prompt{top:calc(50% + 34px);font-size:15px;padding:8px 18px;}
+  #guide{top:50px;font-size:13px;padding:5px 14px;}
+  #feedback{top:20%;font-size:17px;padding:9px 22px;}
+  #howto{margin-top:14px;padding:10px 18px;line-height:1.65;}
+  #howto .ht-title{font-size:12px;margin-bottom:5px;}
+  #howto .ht-row{font-size:12.5px;}
+  #howto .ht-note{font-size:11.5px;margin-top:5px;}
+  #replayBtn{font-size:14px;padding:10px 34px;}
 }
-@media(max-width:640px) and (orientation:portrait) and (pointer:coarse){#controls{font-size:10px;left:10px;bottom:10px;}#inventory{bottom:12px;gap:8px;}.slot{width:46px;height:46px;}#toast{bottom:96px;font-size:13px;}#objective{font-size:12px;}}
+@media(max-width:640px) and (orientation:portrait) and (pointer:coarse){#controls{font-size:11px;left:10px;bottom:10px;}#inventory{bottom:12px;gap:8px;}.slot{width:46px;height:46px;}#toast{bottom:96px;font-size:15px;}#objective{font-size:14px;}}
+/* ===== 封面操作说明 ===== */
+#howto{margin-top:26px;max-width:min(600px,88vw);padding:16px 22px;border-radius:14px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(8px);text-align:left;line-height:1.9;}
+#howto .ht-title{font-size:14px;letter-spacing:.22em;color:var(--accent);margin-bottom:8px;text-align:center;}
+#howto .ht-row{font-size:14.5px;letter-spacing:.04em;color:var(--ink);display:flex;gap:10px;align-items:baseline;}
+#howto .ht-k{flex:0 0 auto;color:var(--accent);font-size:13px;min-width:76px;text-align:right;letter-spacing:.06em;}
+#howto .ht-note{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:13.5px;color:var(--dim);text-align:center;}
+#howto .ht-note b{color:var(--ink);font-weight:400;}
+#howto .mobile-only{display:none;}
+@media (orientation:landscape) and (pointer:coarse){
+  #howto .desktop-only{display:none;}#howto .mobile-only{display:flex;}
+}
+/* ===== 操作成功反馈 ===== */
+#feedback{position:absolute;left:50%;top:26%;transform:translate(-50%,-10px) scale(.96);padding:12px 30px;border-radius:40px;background:rgba(52,62,60,.82);border:1px solid rgba(233,201,205,.7);backdrop-filter:blur(10px);box-shadow:0 4px 30px rgba(0,0,0,.4),0 0 26px rgba(233,201,205,.25);font-size:20px;letter-spacing:.12em;color:#f4f1e9;text-shadow:0 2px 8px rgba(0,0,0,.7);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;}
+#feedback.show{opacity:1;transform:translate(-50%,0) scale(1);}
+#feedback .fb-ok{color:#b7e3c4;margin-right:10px;font-size:22px;vertical-align:1px;}
+/* ===== 目标方向指引 ===== */
+#guide{position:absolute;left:50%;top:66px;transform:translateX(-50%);padding:7px 18px;border-radius:30px;background:rgba(38,50,50,.72);border:1px solid rgba(220,240,235,.3);backdrop-filter:blur(8px);box-shadow:0 2px 14px rgba(0,0,0,.3);font-size:14.5px;letter-spacing:.08em;color:#eef4ee;text-shadow:0 1px 6px rgba(0,0,0,.7);white-space:nowrap;opacity:0;transition:opacity .4s;pointer-events:none;}
+#guide.show{opacity:.95;}
+#guide .g-arrow{color:#f0cfd2;font-size:17px;margin:0 6px;vertical-align:-1px;}
+@media (orientation:landscape) and (pointer:coarse){
+  #feedback{font-size:17px;padding:9px 22px;top:22%;}
+  #guide{top:48px;font-size:13px;padding:5px 14px;}
+}
+/* ===== 手机横屏矮屏适配：视野与 HUD 一起放宽 ===== */
+@media (orientation:landscape) and (pointer:coarse) and (max-height:480px){
+  #intro h1{font-size:46px;}
+  #intro p{margin-top:6px;font-size:12.5px;}
+  #howto{margin-top:10px;padding:9px 16px;line-height:1.55;}
+  #howto .ht-title{font-size:11.5px;margin-bottom:4px;}
+  #howto .ht-row{font-size:12px;}
+  #howto .ht-note{font-size:11px;margin-top:5px;padding-top:5px;}
+  #enterBtn{margin-top:12px;padding:9px 34px;font-size:13.5px;}
+  #objective{font-size:14px;padding:5px 13px;}
+  #guide{top:44px;font-size:12px;}
+  #toast{bottom:58px;font-size:14px;padding:7px 15px;}
+  #inventory{bottom:6px;gap:7px;}
+  .slot{width:40px;height:40px;}
+  .slot .lbl{font-size:9px;}
+  #actionBtn{width:54px;height:54px;right:12px;bottom:10px;font-size:13px;}
+  #prompt{top:calc(50% + 28px);font-size:13.5px;}
+  #replayBtn{font-size:13px;padding:9px 28px;bottom:3%;}
+}
 </style>
 </head>
 <body>
@@ -88,17 +138,31 @@ body.prestart #topbar,body.prestart #controls,body.prestart #mobileControls,body
 <div id="veil"></div>
 <div id="hud">
   <div id="topbar"><span id="objective"></span><button class="hbtn" id="btnSound" title="声音">♪</button></div>
+  <div id="guide"></div>
+  <div id="feedback"></div>
   <div id="crosshair"></div>
   <div id="prompt"></div>
   <div id="toast"></div>
   <div id="inventory"></div>
-  <div id="controls">W A S D 行走 · 拖动鼠标环顾 · E 交互 / 点右下角触碰</div>
-  <div id="mobileControls">左侧移动 · 右侧环顾 · 触碰交互</div>
+  <div id="controls"><b>W A S D</b> 行走 · <b>拖动鼠标</b> 环顾 · 靠近发光物件点 <b>触碰</b>（或按 E）</div>
+  <div id="mobileControls"><b>左侧</b>摇杆行走 · <b>右侧</b>滑动环顾 · 点 <b>触碰</b></div>
   <button id="actionBtn">触碰</button>
   <div id="joystick"><div id="stick"></div></div>
   <div id="quote">周与蝶，各有其真，相融而不相害。</div>
   <button id="replayBtn">再入蝶梦</button>
-  <div id="intro"><h1>蝶梦</h1><p>不知蝶梦我 · 亦知两相安</p><button id="enterBtn">入 梦</button></div>
+  <div id="intro"><h1>蝶梦</h1><p>不知蝶梦我 · 亦知两相安</p>
+    <div id="howto">
+      <div class="ht-title">— 入 梦 前 · 操 作 说 明 —</div>
+      <div class="ht-row desktop-only"><span class="ht-k">行走</span><span>W / A / S / D 或方向键 —— <b>是你在走</b>，镜头随你移动</span></div>
+      <div class="ht-row desktop-only"><span class="ht-k">环顾</span><span>按住并拖动鼠标，360° 转头看向四周</span></div>
+      <div class="ht-row desktop-only"><span class="ht-k">交互</span><span>走近发光物件 → 出现「触碰」→ 点击或按 E</span></div>
+      <div class="ht-row mobile-only"><span class="ht-k">行走</span><span>按住屏幕左侧摇杆 —— <b>是你在走</b>，镜头随你移动</span></div>
+      <div class="ht-row mobile-only"><span class="ht-k">环顾</span><span>在屏幕右侧滑动，360° 转头看向四周</span></div>
+      <div class="ht-row mobile-only"><span class="ht-k">交互</span><span>走近发光物件 → 点右下角「触碰」</span></div>
+      <div class="ht-note">看屏幕<b>上方的目标</b>行动；顶部有<b>方向指引</b>帮你找到物件。<br>这是第一人称梦境：<b>移动的是你自己，不是蝴蝶在动。</b></div>
+    </div>
+    <button id="enterBtn">入 梦</button>
+  </div>
 </div>
 <div id="rotateHint"><div class="phone-icon"><span></span></div><div class="rotate-title">请横屏体验蝶梦</div><div class="rotate-sub">旋转设备，让梦境舒展开来</div></div>
 <script src="vendor/three.min.js"></script>
@@ -108,12 +172,21 @@ body.prestart #topbar,body.prestart #controls,body.prestart #mobileControls,body
 document.body.classList.add("prestart");
 const $=s=>document.querySelector(s);
 const objectiveEl=$("#objective"),promptEl=$("#prompt"),toastEl=$("#toast"),
-      invEl=$("#inventory"),actionBtn=$("#actionBtn"),veil=$("#veil"),quoteEl=$("#quote");
+      invEl=$("#inventory"),actionBtn=$("#actionBtn"),veil=$("#veil"),quoteEl=$("#quote"),
+      guideEl=$("#guide"),feedbackEl=$("#feedback");
 
 /* =================== 渲染器 / 场景 / 相机 =================== */
 const scene=new THREE.Scene();
 scene.fog=new THREE.FogExp2(0xb8c4bb,0.020);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.1,220);
+function fitView(){
+ const a=innerWidth/innerHeight;
+ camera.aspect=a;
+ // 手机横屏比例偏矮时放宽垂直视野，避免场景被压得又扁又矮
+ camera.fov=a>1.9?Math.min(84,68+(a-1.9)*22):68;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);PostFX.resize();
+}
 const isCoarse=matchMedia("(pointer:coarse)").matches;
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
 renderer.setPixelRatio(Math.min(devicePixelRatio,isCoarse?1.5:2));
@@ -212,7 +285,7 @@ const PostFX=(()=>{
    rtScene.setSize(w,h);levels.forEach((L,i)=>{const lw=Math.max(1,w>>(i+1)),lh=Math.max(1,h>>(i+1));L.a.setSize(lw,lh);L.b.setSize(lw,lh);});}
  return {render,resize};
 })();
-addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);PostFX.resize();});
+addEventListener("resize",fitView);
 
 /* =================== 柔光照明系统 ===================
    柔和全局漫射天光（环境光 + 半球光抬黑位、令阴影软而淡）
@@ -287,7 +360,34 @@ $("#btnSound").addEventListener("click",function(){Sound.start();const m=Sound.t
 
 /* =================== 小工具 =================== */
 function toast(text,dur){toastEl.innerHTML=text;toastEl.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>toastEl.classList.remove("show"),dur||3600);}
-function setObjective(t){objectiveEl.textContent=t;objectiveEl.style.opacity=.9;}
+function setObjective(t){objectiveEl.innerHTML='<span class="obj-tag">目标</span>'+t;objectiveEl.style.opacity=.95;}
+// 操作成功后的明确反馈：带 ✓ 的醒目横幅，停留 2.3 秒
+let fbT=null;
+function feedback(text){
+ feedbackEl.innerHTML='<span class="fb-ok">✓</span>'+text;
+ feedbackEl.classList.add("show");
+ // 成功后收起「触碰」提示，避免误以为还要再操作一次（不动焦点与交互表，零卡关风险）
+ promptEl.classList.remove("show");actionBtn.classList.remove("show");
+ clearTimeout(fbT);fbT=setTimeout(()=>feedbackEl.classList.remove("show"),2300);
+}
+// 目标方向指引：始终指出最近的可交互物件在哪个方向、还有几步
+function updateGuide(){
+ if(!interactables.length||document.body.classList.contains("prestart")||S.galleryActive){guideEl.classList.remove("show");return;}
+ let best=null,bd=1e9;
+ for(const h of interactables){const d=camera.position.distanceTo(h.position);if(d<bd){bd=d;best=h;}}
+ if(!best||focus===best){guideEl.classList.remove("show");return;}
+ const dx=best.position.x-camera.position.x,dz=best.position.z-camera.position.z;
+ let ang=Math.atan2(dx,-dz)+P.yaw;
+ ang=Math.atan2(Math.sin(ang),Math.cos(ang));
+ let arrow,word;
+ if(Math.abs(ang)<.4){arrow="↑";word="正前方";}
+ else if(Math.abs(ang)>2.2){arrow="↻";word="身后";}
+ else if(ang>0){arrow="→";word="右前方";}
+ else{arrow="←";word="左前方";}
+ const dest=best.userData.it.label.replace(/拾取「(.+?)」/,'意象 · $1').replace(/^调和 · /,'凝茧 · ').replace(/^邀请(.+)$/,'身影 · $1');
+ guideEl.innerHTML='<span class="g-arrow">'+arrow+'</span>'+word+' · 去触碰「'+dest+'」 · 约 '+Math.max(1,Math.round(bd))+' 步';
+ guideEl.classList.add("show");
+}
 const SHARED_TEXTURES=new Set();
 function disposeObj(o){o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material){const ms=Array.isArray(n.material)?n.material:[n.material];ms.forEach(m=>{if(m.map&&!SHARED_TEXTURES.has(m.map))m.map.dispose();m.dispose();});}});}
 function clearWorld(){
@@ -296,6 +396,8 @@ function clearWorld(){
   S.inventory=[];S.selected=[];S.cocoonDone=0;S.ended=false;S.busy=false;S.galleryActive=false;
   S.invitations={human:false,butterfly:false};S._updateAct3=null;
   renderInventory();focus=null;promptEl.classList.remove("show");actionBtn.classList.remove("show");
+  guideEl.classList.remove("show");feedbackEl.classList.remove("show");
+  guideEl.innerHTML="";feedbackEl.innerHTML="";
   quoteEl.classList.remove("show");
   const rb=$("#replayBtn");if(rb)rb.classList.remove("show");
   document.body.classList.remove("light");
@@ -1030,10 +1132,10 @@ function scenePrologue(){
  const lampBase=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.06,16),softMat(0x8a7360,{rough:.86}));
  lampBase.position.set(1.55,1.01,-3.2);world.add(lampBase);
  mistPlane(0,1.5,-6,8,5,0xe8d6b4,.025);
- addInteract(pendant,"凝视玉佩",()=>{Sound.chime();toast("外婆把玉佩放进你的掌心。<br>「枕着它睡吧。」",4200);setTimeout(()=>go(sceneAct1),2200);},6);
+ addInteract(pendant,"凝视玉佩",()=>{Sound.chime();feedback("玉佩已凝视 · 入梦");setObjective("序章 · 已完成，即将入梦");toast("外婆把玉佩放进你的掌心。<br>「枕着它睡吧。」",4200);setTimeout(()=>go(sceneAct1),2200);},6);
  P.pos.set(0,1.65,2.4);P.yaw=0;P.pitch=-.08;
  setObjective("序章 · 暮春之夜");
- toast("梦的入口，是一枚温热的玉佩。",4200);
+ toast("走近案几上那枚发光的玉佩，点「触碰」凝视它。<br><span style='opacity:.7;font-size:.85em'>顶部有方向指引，跟着箭头走即可。</span>",5200);
 }
 
 function bambooForest(){
@@ -1099,7 +1201,7 @@ function sceneAct1(){
  for(let i=0;i<8;i++)mistPlane((Math.random()-.5)*20,1+Math.random()*4,(Math.random()-.5)*20,7,5,0xd8ddd0,.025);
  const coc=makeCocoon(0xc2cfc8,0xb3c4c6);coc.position.set(0,2.1,-7);world.add(coc);S.cocoons.push(coc);
  addInteract(coc,"调和 · 风 ＋ 晨露",()=>useOnCocoon(coc,["风","露"],()=>{
-   Sound.chime();toast("茧壳如春雪般舒展消融，灰蝶第一次振翅。",4200);
+   Sound.chime();feedback("调和成功 · 灰蝶苏醒");setObjective("第一幕 · 已完成，即将前往川泽");toast("茧壳如春雪般舒展消融，灰蝶第一次振翅。",4200);
    spawnButterfly(new THREE.Vector3(0,2.2,-7),0xaec9d2,{scale:1.3,mode:"up"});
    for(let i=0;i<3;i++)setTimeout(()=>spawnButterfly(new THREE.Vector3((Math.random()-.5)*2,2+Math.random(),-7),PALETTE[i+2],{scale:.7,mode:"up"}),i*350);
    setTimeout(()=>go(sceneAct2),4200);
@@ -1107,14 +1209,16 @@ function sceneAct1(){
  placeFragment("风",-4,1.4,-4);placeFragment("露",4,1.4,-5);
  for(let i=0;i<7;i++)spawnButterfly(new THREE.Vector3((Math.random()-.5)*12,2+Math.random()*3,-2-Math.random()*14),PALETTE[i%PALETTE.length],{scale:.34+Math.random()*.14});
  P.pos.set(0,1.65,5);P.yaw=0;P.pitch=-.04;
- setObjective("第一幕 · 拾取「风」与「晨露」，唤醒灰蝶");
- toast("竹林静得没有声音。两只意象在林间浮动。",4200);
+ setObjective("第一幕 · 拾取「风」「晨露」→ 唤醒灰蝶（0/2）");
+ toast("先走近两只发光的意象，点「触碰」拾取；<br>再点下方图标选中它们，去触碰竹林深处的凝茧。",5600);
 }
 function placeFragment(type,x,y,z){const f=makeFragment(type);f.position.set(x,y,z);f.userData.baseY=y;world.add(f);
  S.fragments.push(f);
  addInteract(f,"拾取「"+type+"」",()=>{
-   if(S.inventory.includes(type)){toast("已收起「"+type+"」");return;}
-   S.inventory.push(type);Sound.chime();toast("拾得意象 · "+type);renderInventory();
+   if(S.inventory.includes(type)){toast("「"+type+"」已在下方意象栏里了。");return;}
+   S.inventory.push(type);Sound.chime();feedback("拾得「"+type+"」· 已收 "+S.inventory.length+" 枚");
+   setObjective("第一幕 · 拾取「风」「晨露」→ 唤醒灰蝶（"+S.inventory.length+"/2）");
+   toast("拾得意象 · "+type+"。选中下方两枚意象，再去触碰凝茧。",3600);renderInventory();
    f.userData.picked=true;world.remove(f);S.fragments=S.fragments.filter(v=>v!==f);
    interactables=interactables.filter(h=>h.userData.it.label!=="拾取「"+type+"」");
  },6);
@@ -1123,7 +1227,7 @@ function useOnCocoon(coc,needs,onSolve){
  if(S.busy)return;
  if(coc.userData.melting)return;
  const ok=needs.every(n=>S.selected.includes(n));
- if(!ok){toast("选中两枚对应的意象，再触碰凝茧。<br><span style='opacity:.65;font-size:12px'>（点下方的意象图标可选中）</span>");Sound.soft();return;}
+ if(!ok){toast("还差一步：先点下方图标选中 <b>"+needs.join(" ＋ ")+"</b> 两枚意象，再回来触碰凝茧。");Sound.soft();return;}
  S.busy=true;coc.userData.melting=true;Sound.chime();
  const p=coc.getWorldPosition(new THREE.Vector3());burst(p,0xd8efea,54);
  coc.userData.shell.material.transparent=true;
@@ -1196,14 +1300,16 @@ function sceneAct2(){
    doneCocoon();}),6);
  addInteract(c3,"调和 · 晨露 ＋ 光",()=>useOnCocoon(c3,["露","光"],()=>{spawnButterfly(new THREE.Vector3(5,2,-5),0xcfc19c,{scale:1.2,mode:"up"});burst(new THREE.Vector3(5,1.8,-5),0xf0e0aa,40);doneCocoon();}),6);
  placeFragment("光",-7,1.5,-2);placeFragment("花",-3,1.2,-9);placeFragment("风",7,1.5,-3);placeFragment("流水",3,1.2,-11);placeFragment("露",-6,1.4,-11);
- function doneCocoon(){S.cocoonDone++;if(S.cocoonDone>=3){
+ function doneCocoon(){S.cocoonDone++;feedback("凝茧已解 · "+S.cocoonDone+"/3");
+   setObjective("第二幕 · 解开三处凝茧（"+S.cocoonDone+"/3）");
+   if(S.cocoonDone>=3){setObjective("第二幕 · 已完成，即将前往蝶台");
    for(let i=0;i<34;i++)setTimeout(()=>spawnButterfly(new THREE.Vector3((Math.random()-.5)*20,1+Math.random()*4,(Math.random()-.5)*20),PALETTE[i%PALETTE.length],{scale:.4+Math.random()*.3,mode:"wander"}),i*100);
-   Sound.chime();toast("蝶落在花上，花化作光斑，光斑随风散去。<br>万物之间，本无恒定边界。",5000);
+   Sound.chime();feedback("三处凝茧全解 · 川泽复流");toast("蝶落在花上，花化作光斑，光斑随风散去。<br>万物之间，本无恒定边界。",5000);
    setTimeout(()=>go(sceneAct3),5600);
  }}
  P.pos.set(0,1.65,9);P.yaw=0;P.pitch=-.03;
- setObjective("第二幕 · 解开三处凝茧，让川泽重新流动");
- toast("溪水凝成冰带，落花停在半空。",3600);
+ setObjective("第二幕 · 解开三处凝茧（0/3）");
+ toast("拾取林间意象，按每处凝茧的提示选中两枚，<br>再点「触碰」调和。三处解开后川泽重新流动。",5600);
 }
 
 const PALETTE=[0x9ab9c0,0xc9a2a6,0xcbb78a,0xa3b2c8,0xbca4ba,0xa6c1a8,0xc9a68e,0xaab8c8,0xc9b694,0xb2a6c2];
@@ -1234,11 +1340,11 @@ function sceneAct3(){
  heart.position.set(0,2.6,-5);world.add(heart);
  const human=robeFigure(-1.6,-5,{color:0x6e7d89,trim:0xc4b79a,lapel:0xe3e5df,scale:1.12});human.rotation.y=.5;
  const humanHit=addInteract(human,"邀请沉静的自己",()=>{
-   if(S.invitations.human)return;S.invitations.human=true;Sound.soft();toast("你向那个恪守规矩的自己，伸出手。");invite(human,new THREE.Vector3(0,0,-5));checkMerge();},6);
+   if(S.invitations.human)return;S.invitations.human=true;Sound.soft();feedback("已邀请沉静的自己 · 1/2");setObjective("第三幕 · 邀请两道身影（1/2）");toast("你向那个恪守规矩的自己，伸出手。再去邀请那只蝶。");invite(human,new THREE.Vector3(0,0,-5));checkMerge();},6);
  const bf=makeButterfly(0xc9aeb0,1.5);bf.position.set(1.7,2,-5);world.add(bf);
  S.butterflies.push(bf);
  addInteract(bf,"邀请自由的自己",()=>{
-   if(S.invitations.butterfly)return;S.invitations.butterfly=true;Sound.soft();toast("你向那只无拘无束的蝶，伸出手。");invite(bf,new THREE.Vector3(0,2.1,-5));checkMerge();},6);
+   if(S.invitations.butterfly)return;S.invitations.butterfly=true;Sound.soft();feedback("已邀请自由的自己 · "+(S.invitations.human?2:1)+"/2");setObjective("第三幕 · 邀请两道身影（"+(S.invitations.human?2:1)+"/2）");toast("你向那只无拘无束的蝶，伸出手。"+(S.invitations.human?"":"还需邀请另一道身影。"));invite(bf,new THREE.Vector3(0,2.1,-5));checkMerge();},6);
  for(let i=0;i<24;i++)spawnButterfly(new THREE.Vector3((Math.random()-.5)*18,2+Math.random()*6,(Math.random()-.5)*18-6),PALETTE[i%PALETTE.length],{scale:.42+Math.random()*.3,mode:"wander"});
  for(let i=0;i<22;i++){const a=i/22*6.28;
   spawnButterfly(new THREE.Vector3(Math.cos(a)*3.8,2.6+Math.sin(a*2)*.7,-5+Math.sin(a)*3.8),PALETTE[i%PALETTE.length],
@@ -1247,7 +1353,7 @@ function sceneAct3(){
  function invite(obj,target){invites.push({obj,target,t:0});}
  function checkMerge(){if(S.invitations.human&&S.invitations.butterfly&&!S.ended){
    S.ended=true;setTimeout(()=>{
-     Sound.chime();burst(new THREE.Vector3(0,2.4,-5),0xded4d6,90);
+     Sound.chime();feedback("两道身影相融 · 第三幕完成");setObjective("第三幕 · 已完成，即将梦醒");burst(new THREE.Vector3(0,2.4,-5),0xded4d6,90);
      const t0=performance.now();const fade=()=>{const k=Math.min((performance.now()-t0)/1800,1);heart.material.opacity=.18*(1-k);heart.scale.setScalar(1+k*.4);if(k<1)requestAnimationFrame(fade);else world.remove(heart);};fade();
      S.butterflies.forEach(b=>{b.userData.mode="gather";b.userData.speed=.55+Math.random()*.3;});
      toast("蝶群收拢成微光，重新化作一枚温润的玉佩。<br>身为「人」与化而为「蝶」，都同样真实。",5600);
@@ -1261,8 +1367,8 @@ function sceneAct3(){
    invites.forEach(v=>{v.t=Math.min(v.t+dt*.55,1);v.obj.position.lerp(v.target,v.t*.12);v.obj.rotation.y+=dt*.5;});
  };
  P.pos.set(0,1.65,5.5);P.yaw=0;P.pitch=0;
- setObjective("第三幕 · 靠近两道身影，邀请彼此相融");
- toast("心茧里，沉静的你与自由的蝶，遥遥相望。",4200);
+ setObjective("第三幕 · 邀请两道身影（0/2）");
+ toast("走近石台上那道人影与那只大蝶，<br>分别点「触碰」邀请它们，两道身影便会相融。",5200);
 }
 
 function sceneEnding(){
@@ -1290,10 +1396,10 @@ function sceneEnding(){
   s.position.set((Math.random()-.5)*14,.5+Math.random()*5,(Math.random()-.5)*12-2);s.scale.setScalar(.1+Math.random()*.14);
   addDrifter(s,new THREE.Vector3((Math.random()-.5)*.05,.03+Math.random()*.05,0),.1);}
  mistPlane(0,2,-8,12,6,0xffe9bd,.030);
- addInteract(pen,"展开留白画卷",()=>{Sound.chime();toast("晨光落在枕边的玉佩上。",2600);setTimeout(()=>go(sceneGallery),1800);},6);
+ addInteract(pen,"展开留白画卷",()=>{Sound.chime();feedback("玉佩已触碰 · 画卷展开");setObjective("终章 · 已完成，画卷展开中");toast("晨光落在枕边的玉佩上。",2600);setTimeout(()=>go(sceneGallery),1800);},6);
  P.pos.set(0,1.65,3);P.yaw=0;P.pitch=0;
- setObjective("终章 · 梦醒，轻触玉佩");
- toast("晨光破晓。你记得梦里翩跹的蝶。",4600);
+ setObjective("终章 · 走近枕边玉佩，点「触碰」");
+ toast("晨光破晓。走近石座上那枚玉佩，点「触碰」展开画卷。",5000);
 }
 
 function sceneGallery(){
@@ -1324,8 +1430,8 @@ function sceneGallery(){
  setTimeout(()=>{if(!S.galleryActive)return;quoteEl.classList.add("show");
    setTimeout(()=>{if(S.galleryActive)$("#replayBtn").classList.add("show");},2600);},500+GN*260+1200);
  P.pos.set(0,1.65,4);P.yaw=0;P.pitch=0;
- setObjective("留白画卷 · 万蝶归来");
- toast("旅途中解救过的蝶，正一只只飞回画卷。",4200);
+ setObjective("留白画卷 · 万蝶归来（点「再入蝶梦」可重玩）");
+ feedback("通关完成 · 万蝶归来");toast("旅途中解救过的蝶，正一只只飞回画卷。<br>点下方「再入蝶梦」可重新游玩。",5200);
 }
 
 /* =================== 流程 =================== */
@@ -1499,7 +1605,7 @@ function updateDetails(dt,t){
 let last=performance.now();
 function tick(now){
  const dt=Math.min((now-last)/1000,.05);last=now;const t=now/1000;
- updateMove(dt);updateFocus();updateButterflies(dt,t);updateParticles(dt);updateFloats(dt,t);updateDetails(dt,t);
+ updateMove(dt);updateFocus();updateGuide();updateButterflies(dt,t);updateParticles(dt,t);updateFloats(dt,t);updateDetails(dt,t);
  if(S._updateAct3)S._updateAct3(dt);
  if(S.waterTex)S.waterTex.offset.y-=dt*.16;
  sky.position.copy(camera.position);
@@ -1507,6 +1613,8 @@ function tick(now){
  requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
+// 首次加载也应用一次横屏矮屏视野适配（此后由 resize 事件接管）
+fitView();
 
 /* =================== 启动 =================== */
 $("#enterBtn").addEventListener("click",()=>{
