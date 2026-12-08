@@ -13,7 +13,7 @@ body.light #objective{text-shadow:0 1px 6px rgba(255,255,255,.8);}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 html,body{height:100%;overflow:hidden;background:#101b24;font-family:"Noto Serif SC","Songti SC","STSong",serif;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none;}
 canvas{position:fixed;inset:0;z-index:0;display:block;touch-action:none;}
-#vignette{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 40%,rgba(8,14,20,.45) 100%);}
+#vignette{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 52%,rgba(88,86,78,.16) 100%);}
 #veil{position:fixed;inset:-20%;z-index:40;pointer-events:none;opacity:0;transition:opacity .9s ease;
  background:radial-gradient(40% 35% at 25% 35%,rgba(214,232,232,.9),transparent 70%),radial-gradient(45% 40% at 70% 60%,rgba(214,232,232,.9),transparent 70%),radial-gradient(50% 40% at 45% 90%,rgba(214,232,232,.9),transparent 70%);filter:blur(8px);}
 #veil.on{opacity:1;}
@@ -112,7 +112,7 @@ const objectiveEl=$("#objective"),promptEl=$("#prompt"),toastEl=$("#toast"),
 
 /* =================== 渲染器 / 场景 / 相机 =================== */
 const scene=new THREE.Scene();
-scene.fog=new THREE.FogExp2(0x14232c,0.038);
+scene.fog=new THREE.FogExp2(0xb8c4bb,0.020);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.1,220);
 const isCoarse=matchMedia("(pointer:coarse)").matches;
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
@@ -126,7 +126,7 @@ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 document.body.insertBefore(renderer.domElement,document.body.firstChild);
 
 /* 天空渐变 */
-const skyU={top:{value:new THREE.Color(0x142838)},bottom:{value:new THREE.Color(0x78979b)},off:{value:18},exp:{value:.75}};
+const skyU={top:{value:new THREE.Color(0xaebac0)},bottom:{value:new THREE.Color(0xe6ddcd)},off:{value:18},exp:{value:.85}};
 const sky=new THREE.Mesh(new THREE.SphereGeometry(150,32,18),new THREE.ShaderMaterial({
   side:THREE.BackSide,depthWrite:false,uniforms:skyU,
   vertexShader:"varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
@@ -147,7 +147,7 @@ const PostFX=(()=>{
  const quadScene=new THREE.Scene(),quadCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
  const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),null);quad.frustumCulled=false;quadScene.add(quad);
  const V="varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.0,1.0);}";
- const bright=new THREE.ShaderMaterial({uniforms:{t:{value:null},th:{value:.95}},vertexShader:V,
+ const bright=new THREE.ShaderMaterial({uniforms:{t:{value:null},th:{value:1.20}},vertexShader:V,
   fragmentShader:"varying vec2 vU;uniform sampler2D t;uniform float th;void main(){vec3 c=texture2D(t,vU).rgb;float l=dot(c,vec3(.2126,.7152,.0722));float k=max(l-th,0.0)/max(l,.0001);gl_FragColor=vec4(c*k,1.0);}"});
  const blur=new THREE.ShaderMaterial({uniforms:{t:{value:null},dir:{value:new THREE.Vector2()}},vertexShader:V,
   fragmentShader:"varying vec2 vU;uniform sampler2D t;uniform vec2 dir;void main(){vec3 s=texture2D(t,vU).rgb*.227;vec2 o1=dir*1.3846,o2=dir*3.2307;s+=texture2D(t,vU+o1).rgb*.316;s+=texture2D(t,vU-o1).rgb*.316;s+=texture2D(t,vU+o2).rgb*.070;s+=texture2D(t,vU-o2).rgb*.070;gl_FragColor=vec4(s,1.0);}"});
@@ -155,9 +155,11 @@ const PostFX=(()=>{
   fragmentShader:"varying vec2 vU;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,vU);}"});
  const comp=new THREE.ShaderMaterial({uniforms:{
    tScene:{value:null},tB0:{value:null},tB1:{value:null},tB2:{value:null},
-   bloom:{value:.48},expo:{value:1.08},time:{value:0},vig:{value:.30},grain:{value:.022},aber:{value:.0012}
+   bloom:{value:.30},expo:{value:.86},time:{value:0},vig:{value:.12},grain:{value:.006},aber:{value:.00035},
+   soft:{value:.10},lift:{value:.020},sat:{value:.88},contrast:{value:.97}
   },vertexShader:V,fragmentShader:`varying vec2 vU;
-   uniform sampler2D tScene,tB0,tB1,tB2;uniform float bloom,expo,time,vig,grain,aber;
+   uniform sampler2D tScene,tB0,tB1,tB2;
+   uniform float bloom,expo,time,vig,grain,aber,soft,lift,sat,contrast;
    vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}
    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
    void main(){
@@ -167,18 +169,27 @@ const PostFX=(()=>{
      col.r=texture2D(tScene,uv+d*ab).r;
      col.g=texture2D(tScene,uv).g;
      col.b=texture2D(tScene,uv-d*ab).b;
-     vec3 bl=texture2D(tB0,vU).rgb*.5+texture2D(tB1,vU).rgb*.35+texture2D(tB2,vU).rgb*.28;
+     // 朦胧弥散柔光：最模糊一级回融，形成柔和景深 / 空气光晕
+     vec3 haze=texture2D(tB2,vU).rgb;
+     col=mix(col,col+haze*0.30,soft);
+     // 多级辉光，仅取柔亮部分，高光不刺眼
+     vec3 bl=texture2D(tB0,vU).rgb*.42+texture2D(tB1,vU).rgb*.34+texture2D(tB2,vU).rgb*.30;
      col+=bl*bloom;
      col=aces(col*expo);
-     // 冷暖分离色调：暗部偏青蓝，亮部偏暖金
+     // 通透雾感空气层：抬黑位 + 低对比
+     col=mix(col,vec3(0.52,0.51,0.48),lift);
+     col=mix(vec3(0.5),col,contrast);
+     // 莫兰迪低饱和清雅配色
      float lum=dot(col,vec3(.2126,.7152,.0722));
-     col=mix(col,col*vec3(.82,.92,1.06),smoothstep(.55,.0,lum)*.45);
-     col=mix(col,col*vec3(1.08,1.0,.86),smoothstep(.45,1.0,lum)*.35);
-     // 影片颗粒
+     col=mix(vec3(lum),col,sat);
+     // 极淡冷暖：暗部微青、亮部微金
+     col=mix(col,col*vec3(.96,.99,1.02),smoothstep(.5,.0,lum)*.10);
+     col=mix(col,col*vec3(1.03,1.0,.96),smoothstep(.5,1.0,lum)*.09);
+     // 温和提亮中间调，柔化而非过曝
+     col=clamp(col,0.0,1.0);
      float g=(hash(uv*vec2(1920.0,1080.0)+time)-.5)*grain;
      col+=g;
-     // 暗角
-     col*=1.0-vig*smoothstep(.12,.78,r2);
+     col*=1.0-vig*smoothstep(.18,.85,r2);
      gl_FragColor=vec4(col,1.0);
    }`});
  function pass(mat,target){quad.material=mat;renderer.setRenderTarget(target||null);renderer.render(quadScene,quadCam);}
@@ -203,16 +214,39 @@ const PostFX=(()=>{
 })();
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);PostFX.resize();});
 
-const hemi=new THREE.HemisphereLight(0xb8dcd6,0x2a3838,.95);scene.add(hemi);
-const moon=new THREE.DirectionalLight(0xdcecef,1.15);moon.position.set(-8,16,-10);
+/* =================== 柔光照明系统 ===================
+   柔和全局漫射天光（环境光 + 半球光抬黑位、令阴影软而淡）
+   + 淡金色侧逆主光（丁达尔方向）+ 极弱冷调正面补光
+   目标：低对比、朦胧弥散、高光不刺眼、温润清雅 */
+const LIGHT={sky:0xf4ede1,ground:0xb6c0b6,gold:0xf6dda9,mist:0xdfeae2};
+const ambient=new THREE.AmbientLight(0xf7f2e8,0.38);scene.add(ambient);
+const hemi=new THREE.HemisphereLight(LIGHT.sky,LIGHT.ground,0.70);scene.add(hemi);
+// 主光：淡金色侧逆，从右后上方斜射；强度低、阴影极软极淡
+const moon=new THREE.DirectionalLight(LIGHT.gold,0.54);moon.position.set(10,13,-15);
 moon.castShadow=!isCoarse;
-moon.shadow.mapSize.set(1024,1024);
-moon.shadow.camera.left=-22;moon.shadow.camera.right=22;moon.shadow.camera.top=22;moon.shadow.camera.bottom=-22;
-moon.shadow.camera.near=1;moon.shadow.camera.far=55;moon.shadow.bias=-.0015;moon.shadow.radius=3;
+moon.shadow.mapSize.set(512,512);            // 低分辨率阴影贴图 → 边缘更柔
+moon.shadow.camera.left=-24;moon.shadow.camera.right=24;moon.shadow.camera.top=24;moon.shadow.camera.bottom=-24;
+moon.shadow.camera.near=1;moon.shadow.camera.far=60;
+moon.shadow.bias=-.002;moon.shadow.normalBias=.035;moon.shadow.radius=8;
 scene.add(moon);scene.add(moon.target);
-const rim=new THREE.PointLight(0x9fd8cc,1.1,28);rim.position.set(0,4,-6);scene.add(rim);
-const fill=new THREE.DirectionalLight(0xe8c9a8,.38);fill.position.set(6,5,4);scene.add(fill);
-function palette(top,bottom,fog){skyU.top.value.setHex(top);skyU.bottom.value.setHex(bottom);scene.fog.color.setHex(fog);scene.fog.density=.038;moon.color.setHex(top);}
+// 侧逆光晕（无阴影，纯氛围弥散）与柔和正面补光
+const rim=new THREE.PointLight(LIGHT.gold,0.30,36);rim.position.set(-7,6,-13);scene.add(rim);
+const fill=new THREE.DirectionalLight(LIGHT.mist,0.16);fill.position.set(-9,5,11);scene.add(fill);
+function palette(top,bottom,fog,density){
+  skyU.top.value.setHex(top);skyU.bottom.value.setHex(bottom);
+  scene.fog.color.setHex(fog);scene.fog.density=density===undefined?.020:density;
+}
+// 每幕统一铺一层「空气」：远处暖白弥散光幕，令画面通透有雾感
+function atmosphere(color,op){
+  const t=tex("airGlow",()=>{
+    const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");
+    const g=x.createRadialGradient(128,128,8,128,128,128);
+    g.addColorStop(0,"rgba(255,255,255,.55)");g.addColorStop(.45,"rgba(255,255,255,.22)");g.addColorStop(1,"rgba(255,255,255,0)");
+    x.fillStyle=g;x.fillRect(0,0,256,256);return new THREE.CanvasTexture(c);});
+  for(let i=0;i<3;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,color:color||0xf6e8cc,transparent:true,opacity:op||.035,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
+    s.position.set((Math.random()-.5)*26,2+Math.random()*5,-16-Math.random()*18);
+    s.scale.set(14+Math.random()*10,8+Math.random()*5,1);world.add(s);}
+}
 
 /* =================== 游戏状态 =================== */
 const S={mode:"title",inventory:[],selected:[],cocoonDone:0,busy:false,ended:false,
@@ -271,24 +305,37 @@ function glowTexture(){const c=document.createElement("canvas");c.width=c.height
  const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,"rgba(255,255,255,.95)");g.addColorStop(.3,"rgba(210,240,235,.45)");g.addColorStop(1,"rgba(210,240,235,0)");
  x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);}
 const GLOW=glowTexture();SHARED_TEXTURES.add(GLOW);
-// 蝶翅纹理：底纹 + 斑点 + 翅缘，程序化生成，按主色缓存
+// 蝶翅纹理：莫兰迪降饱和底纹 + 自然翅脉 + 眼斑 + 柔和翅缘（无硬描边）
 function wingTexture(hex){
  const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");
- const col=new THREE.Color(hex),r=Math.round(col.r*255),g=Math.round(col.g*255),b=Math.round(col.b*255);
- const grad=x.createRadialGradient(30,36,4,64,64,96);
- grad.addColorStop(0,"rgba(255,255,255,.95)");
- grad.addColorStop(.45,"rgba("+r+","+g+","+b+",.92)");
- grad.addColorStop(1,"rgba("+Math.round(r*.55)+","+Math.round(g*.55)+","+Math.round(b*.6)+",.96)");
+ const col=new THREE.Color(hex),hsl={};col.getHSL(hsl);
+ col.setHSL(hsl.h,Math.min(hsl.s,.44),Math.min(Math.max(hsl.l,.42),.74));
+ const r=Math.round(col.r*255),g=Math.round(col.g*255),b=Math.round(col.b*255);
+ const grad=x.createRadialGradient(28,32,3,66,68,100);
+ grad.addColorStop(0,"rgba(255,252,244,.96)");
+ grad.addColorStop(.34,"rgba("+r+","+g+","+b+",.94)");
+ grad.addColorStop(.78,"rgba("+Math.round(r*.78)+","+Math.round(g*.78)+","+Math.round(b*.82)+",.95)");
+ grad.addColorStop(1,"rgba("+Math.round(r*.6)+","+Math.round(g*.6)+","+Math.round(b*.64)+",.97)");
  x.fillStyle=grad;x.fillRect(0,0,128,128);
- // 翅脉
- x.strokeStyle="rgba(40,50,55,.28)";x.lineWidth=1.4;
- for(let i=0;i<7;i++){x.beginPath();x.moveTo(6,64);x.quadraticCurveTo(60,40+i*8,120,24+i*12);x.stroke();}
- // 斑点
- x.fillStyle="rgba(255,248,230,.7)";
- [[92,40,7],[104,64,5],[80,88,6],[62,52,4]].forEach(([px,py,pr])=>{x.beginPath();x.arc(px,py,pr,0,6.28);x.fill();});
- // 翅缘深色描边
- x.strokeStyle="rgba("+Math.round(r*.4)+","+Math.round(g*.4)+","+Math.round(b*.45)+",.55)";x.lineWidth=5;x.strokeRect(2,2,124,124);
- return new THREE.CanvasTexture(c);}
+ // 主脉：自翅根向外发散，弯曲自然
+ x.strokeStyle="rgba(86,80,74,.20)";x.lineCap="round";
+ for(let i=0;i<5;i++){x.lineWidth=2.2-i*.28;x.beginPath();x.moveTo(4,66);
+  x.bezierCurveTo(42,54-i*7,84,26+i*12,124,16+i*20);x.stroke();}
+ // 细侧脉
+ x.strokeStyle="rgba(96,90,84,.12)";x.lineWidth=.7;
+ for(let i=0;i<13;i++){const sy=22+i*8;x.beginPath();x.moveTo(14,70);
+  x.quadraticCurveTo(64,sy-9,118,sy);x.stroke();}
+ // 眼斑：柔和同心圆，中心点金
+ [[94,36,8],[108,62,6],[78,92,7],[58,50,4.5]].forEach(([px,py,pr])=>{
+  const eg=x.createRadialGradient(px,py,0,px,py,pr*1.8);
+  eg.addColorStop(0,"rgba(255,250,232,.86)");eg.addColorStop(.55,"rgba("+Math.round(r*.62)+","+Math.round(g*.62)+","+Math.round(b*.68)+",.6)");eg.addColorStop(1,"rgba(0,0,0,0)");
+  x.fillStyle=eg;x.beginPath();x.arc(px,py,pr*1.8,0,6.28);x.fill();
+  x.fillStyle="rgba(255,248,226,.55)";x.beginPath();x.arc(px,py,pr*.4,0,6.28);x.fill();});
+ // 翅缘：径向内阴影，边缘圆润过渡
+ const vg=x.createRadialGradient(64,64,44,64,64,90);
+ vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba("+Math.round(r*.42)+","+Math.round(g*.42)+","+Math.round(b*.46)+",.28)");
+ x.fillStyle=vg;x.fillRect(0,0,128,128);
+ const t=new THREE.CanvasTexture(c);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;}
 function addGlow(group,color,size,y){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color,transparent:true,opacity:.65,blending:THREE.AdditiveBlending,depthWrite:false}));
  s.scale.set(size,size,1);s.position.y=y||0;group.add(s);return s;}
 function paperTexture(){const c=document.createElement("canvas");c.width=640;c.height=400;const x=c.getContext("2d");
@@ -330,25 +377,119 @@ function paperTexture(){const c=document.createElement("canvas");c.width=640;c.h
  x.fillStyle="rgba(150,66,58,.72)";x.fillRect(568,330,30,30);
  x.fillStyle="rgba(250,246,236,.85)";x.font="14px serif";x.fillText("蝶",574,344);x.fillText("梦",574,357);
  return new THREE.CanvasTexture(c);}
-function leafGeometry(){const s=new THREE.Shape();s.moveTo(0,0);s.quadraticCurveTo(.055,.18,0,.36);s.quadraticCurveTo(-.055,.18,0,0);return new THREE.ShapeGeometry(s,6);}
-// 细腻的地面颗粒噪声：无规则椭圆笔触，避免平铺摩尔纹
+function leafGeometry(){const s=new THREE.Shape();s.moveTo(0,0);
+ s.bezierCurveTo(.075,.10,.078,.27,0,.39);s.bezierCurveTo(-.078,.27,-.075,.10,0,0);
+ return new THREE.ShapeGeometry(s,12);}
+/* ========== 细腻程序化纹理库（木纹 / 石材 / 布料 / 叶脉 / 玉质 / 竹） ========== */
+// 统一各向异性过滤 + mipmap，消除锯齿与平铺摩尔纹
+function polishTex(t,rx,ry){
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;
+ if(rx)t.repeat.set(rx,ry===undefined?rx:ry);
+ t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;
+ return t;}
+// 地面：多尺度柔和苔草色斑 + 极低幅细噪，拒绝粗糙颗粒
 function terrainTexture(){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");
- const img=x.createImageData(256,256),d=img.data;
- for(let i=0;i<256*256;i++){const n=(Math.random()-.5)*26;d[i*4]=Math.max(0,Math.min(255,226+n));d[i*4+1]=Math.max(0,Math.min(255,232+n));d[i*4+2]=Math.max(0,Math.min(255,222+n));d[i*4+3]=255;}
+ x.fillStyle="#b6c2b0";x.fillRect(0,0,256,256);
+ for(let i=0;i<30;i++){const cx=Math.random()*256,cy=Math.random()*256,r=22+Math.random()*54;
+  const g=x.createRadialGradient(cx,cy,0,cx,cy,r);
+  g.addColorStop(0,Math.random()<.5?"rgba(198,200,174,.15)":"rgba(158,184,164,.14)");g.addColorStop(1,"rgba(0,0,0,0)");
+  x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,6.28);x.fill();}
+ for(let i=0;i<260;i++){x.globalAlpha=.02+Math.random()*.04;x.fillStyle=Math.random()<.5?"#93a98f":"#e8e8d8";
+  x.beginPath();x.ellipse(Math.random()*256,Math.random()*256,1+Math.random()*7,.6+Math.random()*2.5,Math.random()*6.28,0,6.28);x.fill();}
+ x.globalAlpha=1;
+ const img=x.getImageData(0,0,256,256),d=img.data;
+ for(let i=0;i<256*256;i++){const n=(Math.random()-.5)*7;d[i*4]+=n;d[i*4+1]+=n;d[i*4+2]+=n;}
  x.putImageData(img,0,0);
- for(let i=0;i<180;i++){x.globalAlpha=.02+Math.random()*.04;x.fillStyle=Math.random()<.5?"#7f9c86":"#cdd6c4";
-  x.beginPath();x.ellipse(Math.random()*256,Math.random()*256,2+Math.random()*14,1+Math.random()*5,Math.random()*6.28,0,6.28);x.fill();}
- x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;}
-function inkTexture(base,accent){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");
- x.fillStyle=base;x.fillRect(0,0,256,256);
- for(let i=0;i<240;i++){x.globalAlpha=.015+Math.random()*.055;x.fillStyle=accent;
-  x.beginPath();x.ellipse(Math.random()*256,Math.random()*256,8+Math.random()*42,5+Math.random()*18,Math.random()*6.28,0,6.28);x.fill();}
- x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,4);return t;}
+ return polishTex(new THREE.CanvasTexture(c),16,16);}
+// 粉壁 / 宣纸：淡斑 + 纤维，温润无噪
+function plasterTexture(){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");
+ x.fillStyle="#c9c0ae";x.fillRect(0,0,256,256);
+ for(let i=0;i<36;i++){const cx=Math.random()*256,cy=Math.random()*256,r=18+Math.random()*48;
+  const g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,"rgba(255,250,234,.10)");g.addColorStop(1,"rgba(150,140,118,0)");
+  x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,6.28);x.fill();}
+ for(let i=0;i<340;i++){x.globalAlpha=.012+Math.random()*.022;x.strokeStyle=Math.random()<.5?"#a89f88":"#fffaf0";x.lineWidth=.5;
+  const px=Math.random()*256,py=Math.random()*256,l=3+Math.random()*12;
+  x.beginPath();x.moveTo(px,py);x.lineTo(px+l*.7,py+l);x.stroke();}
+ x.globalAlpha=1;return polishTex(new THREE.CanvasTexture(c),4,4);}
+// 木纹：顺纹细线 + 年轮结疤 + 板缝，纹理沿 V 方向
+function woodTexture(base,grain){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");
+ x.fillStyle=base||"#948066";x.fillRect(0,0,256,256);
+ for(let i=0;i<10;i++){const y0=Math.random()*256;
+  const g=x.createLinearGradient(0,y0,0,y0+44);g.addColorStop(0,"rgba(255,246,224,0)");g.addColorStop(.5,"rgba(255,246,224,.06)");g.addColorStop(1,"rgba(60,42,28,0)");
+  x.fillStyle=g;x.fillRect(0,y0,256,44);}
+ for(let i=0;i<90;i++){const bx=Math.random()*256;
+  x.globalAlpha=.025+Math.random()*.07;x.strokeStyle=grain||"#5c4632";x.lineWidth=.4+Math.random()*1.4;
+  x.beginPath();x.moveTo(bx,-10);x.bezierCurveTo(bx+(Math.random()-.5)*10,80,bx+(Math.random()-.5)*10,170,bx+(Math.random()-.5)*8,266);x.stroke();}
+ for(let i=0;i<42;i++){const bx=Math.random()*256;x.globalAlpha=.02+Math.random()*.045;x.strokeStyle="#f6ead2";x.lineWidth=.5+Math.random();
+  x.beginPath();x.moveTo(bx,-10);x.bezierCurveTo(bx+4,90,bx-4,170,bx,266);x.stroke();}
+ for(let k=0;k<2;k++){const cx=28+Math.random()*200,cy=28+Math.random()*200;x.globalAlpha=.09;x.strokeStyle=grain||"#5c4632";
+  for(let r=3;r<21;r+=3.1){x.lineWidth=.8;x.beginPath();x.ellipse(cx,cy,r,r*1.85,0,0,6.28);x.stroke();}}
+ x.globalAlpha=.12;x.strokeStyle=grain||"#5c4632";x.lineWidth=1.2;
+ for(const yy of[0,64,128,192]){x.beginPath();x.moveTo(0,yy);x.lineTo(256,yy);x.stroke();}
+ x.globalAlpha=.055;x.strokeStyle="#fff2d8";x.lineWidth=1;
+ for(const yy of[2,66,130,194]){x.beginPath();x.moveTo(0,yy);x.lineTo(256,yy);x.stroke();}
+ x.globalAlpha=1;return polishTex(new THREE.CanvasTexture(c),1,1);}
+// 石材肌理：层理波纹 + 细密矿斑 + 淡苔痕
+function stoneTexture(base,vein){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");
+ x.fillStyle=base||"#88988c";x.fillRect(0,0,256,256);
+ for(let i=0;i<18;i++){const y=Math.random()*256;x.globalAlpha=.025+Math.random()*.05;x.strokeStyle=vein||"#6d7d72";x.lineWidth=1+Math.random()*3.5;
+  x.beginPath();x.moveTo(0,y);x.bezierCurveTo(80,y+(Math.random()-.5)*14,170,y+(Math.random()-.5)*14,256,y+(Math.random()-.5)*8);x.stroke();}
+ for(let i=0;i<420;i++){x.globalAlpha=.015+Math.random()*.04;x.fillStyle=Math.random()<.5?"#f2f1e6":(vein||"#6d7d72");
+  x.beginPath();x.arc(Math.random()*256,Math.random()*256,.4+Math.random()*1.7,0,6.28);x.fill();}
+ for(let i=0;i<11;i++){const cx=Math.random()*256,cy=Math.random()*256,r=12+Math.random()*30;
+  const g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,"rgba(126,158,124,.11)");g.addColorStop(1,"rgba(126,158,124,0)");
+  x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,6.28);x.fill();}
+ x.globalAlpha=1;return polishTex(new THREE.CanvasTexture(c),2,2);}
+// 布料褶皱：竖向柔和明暗褶 + 细织纹
+function clothTexture(base){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");
+ x.fillStyle=base||"#7c8b96";x.fillRect(0,0,256,256);
+ for(let i=0;i<14;i++){const bx=Math.random()*256,w=8+Math.random()*22;
+  const g=x.createLinearGradient(bx,0,bx+w,0);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(.5,"rgba(255,252,240,.11)");g.addColorStop(1,"rgba(0,0,0,0)");
+  x.fillStyle=g;x.fillRect(bx,0,w,256);
+  const g2=x.createLinearGradient(bx+w,0,bx+w+7,0);g2.addColorStop(0,"rgba(0,0,0,0)");g2.addColorStop(.5,"rgba(30,34,38,.06)");g2.addColorStop(1,"rgba(0,0,0,0)");
+  x.fillStyle=g2;x.fillRect(bx+w,0,7,256);}
+ x.globalAlpha=.02;x.strokeStyle="#ffffff";x.lineWidth=.5;
+ for(let i=0;i<256;i+=3){x.beginPath();x.moveTo(0,i);x.lineTo(256,i);x.stroke();}
+ x.globalAlpha=.014;x.strokeStyle="#2b3034";
+ for(let i=0;i<256;i+=3){x.beginPath();x.moveTo(i,0);x.lineTo(i,256);x.stroke();}
+ x.globalAlpha=1;return polishTex(new THREE.CanvasTexture(c),1,1);}
+// 玉质：温润渐变 + 絮状棉纹
+function jadeTexture(){const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");
+ const g=x.createRadialGradient(40,40,4,64,64,90);
+ g.addColorStop(0,"rgba(240,251,241,.96)");g.addColorStop(.5,"rgba(178,215,199,.94)");g.addColorStop(1,"rgba(126,178,162,.96)");
+ x.fillStyle=g;x.fillRect(0,0,128,128);
+ for(let i=0;i<20;i++){const cx=Math.random()*128,cy=Math.random()*128,r=8+Math.random()*28;
+  const gg=x.createRadialGradient(cx,cy,0,cx,cy,r);gg.addColorStop(0,"rgba(255,255,248,.16)");gg.addColorStop(1,"rgba(255,255,248,0)");
+  x.fillStyle=gg;x.beginPath();x.arc(cx,cy,r,0,6.28);x.fill();}
+ x.globalAlpha=.10;x.strokeStyle="#f4fbf2";x.lineWidth=.8;
+ for(let i=0;i<14;i++){const px=Math.random()*128,py=Math.random()*128;
+  x.beginPath();x.moveTo(px,py);x.quadraticCurveTo(px+14,py-8,px+26,py+5);x.stroke();}
+ x.globalAlpha=1;return polishTex(new THREE.CanvasTexture(c),1,1);}
+// 竹青：横向渐变 + 纵向细纹 + 竹节
 function bambooTexture(){const c=document.createElement("canvas");c.width=64;c.height=256;const x=c.getContext("2d");
- x.fillStyle="#3c6854";x.fillRect(0,0,64,256);
- for(let i=0;i<90;i++){x.globalAlpha=.05+Math.random()*.12;x.fillStyle=Math.random()<.5?"#9fc4a4":"#1e3c32";
-  x.fillRect(Math.random()*64,Math.random()*256,1+Math.random()*2,8+Math.random()*48);}
- x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,2);return t;}
+ const g=x.createLinearGradient(0,0,64,0);g.addColorStop(0,"#647e6c");g.addColorStop(.35,"#96b096");g.addColorStop(.7,"#849f8a");g.addColorStop(1,"#5f7868");
+ x.fillStyle=g;x.fillRect(0,0,64,256);
+ for(let i=0;i<80;i++){x.globalAlpha=.03+Math.random()*.07;x.fillStyle=Math.random()<.5?"#e6f0dc":"#44614e";
+  x.fillRect(Math.random()*64,Math.random()*256,.5+Math.random()*1.2,10+Math.random()*46);}
+ for(const yy of[0,64,128,192]){x.globalAlpha=.16;x.strokeStyle="#4e6b55";x.lineWidth=2;
+  x.beginPath();x.moveTo(0,yy);x.lineTo(64,yy);x.stroke();
+  x.globalAlpha=.10;x.strokeStyle="#e8f2dc";x.lineWidth=1;
+  x.beginPath();x.moveTo(0,yy+3);x.lineTo(64,yy+3);x.stroke();}
+ x.globalAlpha=1;return polishTex(new THREE.CanvasTexture(c),1,2);}
+// 叶脉：透明叶形 + 主脉 + 侧脉，用于草叶与花瓣
+function veinTexture(leaf,vein){const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");
+ const g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,leaf||"rgba(168,196,166,.96)");g.addColorStop(1,"rgba(108,146,116,.9)");
+ x.fillStyle=g;x.beginPath();x.moveTo(64,124);x.bezierCurveTo(14,86,10,34,64,4);x.bezierCurveTo(118,34,114,86,64,124);x.fill();
+ x.strokeStyle=vein||"rgba(238,246,228,.55)";x.lineWidth=1.5;
+ x.beginPath();x.moveTo(64,122);x.quadraticCurveTo(60,64,64,8);x.stroke();
+ x.lineWidth=.8;
+ for(let i=0;i<9;i++){const yy=20+i*11,sp=Math.sin(i/9*Math.PI)*30;
+  x.beginPath();x.moveTo(64,yy+6);x.quadraticCurveTo(64-sp*.6,yy-6,64-sp,yy-12);x.stroke();
+  x.beginPath();x.moveTo(64,yy+6);x.quadraticCurveTo(64+sp*.6,yy-6,64+sp,yy-12);x.stroke();}
+ return polishTex(new THREE.CanvasTexture(c),1,1);}
+// 兼容保留：细腻斑驳底纹
+function inkTexture(base,accent){return plasterTexture();}
 function starField(n,color){const geo=new THREE.BufferGeometry(),p=new Float32Array(n*3);
  for(let i=0;i<n;i++){const a=Math.random()*6.28,e=Math.random()*1.4-.3,r=45+Math.random()*55;
   p[i*3]=Math.cos(a)*Math.cos(e)*r;p[i*3+1]=Math.sin(e)*r+12;p[i*3+2]=Math.sin(a)*Math.cos(e)*r;}
@@ -356,45 +497,130 @@ function starField(n,color){const geo=new THREE.BufferGeometry(),p=new Float32Ar
  const pts=new THREE.Points(geo,new THREE.PointsMaterial({color,size:.16,transparent:true,opacity:.85,map:GLOW,blending:THREE.AdditiveBlending,depthWrite:false}));world.add(pts);return pts;}
 function addDrifter(mesh,v,spin){world.add(mesh);S.drifters.push({mesh,v:v||new THREE.Vector3(),spin:spin||0,t:Math.random()*6.28});return mesh;}
 function makeKoi(color){const g=new THREE.Group();
- const mat=new THREE.MeshStandardMaterial({color,roughness:.5,metalness:.05});
- const body=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),mat);body.scale.set(2.1,.55,.7);g.add(body);
- const tail=new THREE.Mesh(new THREE.ConeGeometry(.11,.24,3),mat);tail.rotation.z=Math.PI/2;tail.position.x=-.34;g.add(tail);
+ const mat=softMat(color,{rough:.72,metal:.04});
+ const body=new THREE.Mesh(new THREE.SphereGeometry(.14,18,14),mat);body.scale.set(2.1,.55,.7);g.add(body);
+ // 圆润尾鳍，替代尖锐三角锥
+ const tail=new THREE.Mesh(new THREE.SphereGeometry(.115,14,10),mat);
+ tail.scale.set(.42,1.15,.20);tail.position.x=-.35;g.add(tail);
+ const fin=new THREE.Mesh(new THREE.SphereGeometry(.065,12,8),mat);
+ fin.scale.set(1,.30,.85);fin.position.set(0,.085,0);g.add(fin);
+ for(const s of[-1,1]){const pec=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),mat);
+  pec.scale.set(.9,.25,.7);pec.position.set(-.02,-.02,s*.085);g.add(pec);}
  return g;}
+// 荷叶纹理：圆形叶面 + 放射叶脉，细腻自然
+function lotusPadTexture(){const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");
+ const g=x.createRadialGradient(64,64,4,64,64,62);
+ g.addColorStop(0,"rgba(186,208,178,.96)");g.addColorStop(.72,"rgba(142,176,148,.94)");g.addColorStop(1,"rgba(112,148,124,.90)");
+ x.fillStyle=g;x.beginPath();x.arc(64,64,62,0,6.28);x.fill();
+ x.strokeStyle="rgba(238,246,228,.42)";x.lineWidth=1;
+ for(let i=0;i<14;i++){const a=i/14*6.28;x.beginPath();x.moveTo(64,64);
+  x.quadraticCurveTo(64+Math.cos(a+.12)*32,64+Math.sin(a+.12)*32,64+Math.cos(a)*60,64+Math.sin(a)*60);x.stroke();}
+ x.strokeStyle="rgba(96,132,108,.30)";x.lineWidth=1.4;x.beginPath();x.arc(64,64,60,0,6.28);x.stroke();
+ x.fillStyle="rgba(240,246,226,.55)";x.beginPath();x.arc(64,64,4,0,6.28);x.fill();
+ const t=new THREE.CanvasTexture(c);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;}
 function makeLotus(s){const g=new THREE.Group();
- const pad=new THREE.Mesh(new THREE.CircleGeometry(.4,18),new THREE.MeshStandardMaterial({color:0x4f7f62,side:THREE.DoubleSide,roughness:1}));pad.rotation.x=-Math.PI/2;g.add(pad);
+ const pad=new THREE.Mesh(new THREE.CircleGeometry(.4,32),softMat(0xffffff,
+   {map:tex("lotusPad",lotusPadTexture),rough:.94,side:THREE.DoubleSide,opacity:.98}));
+ pad.rotation.x=-Math.PI/2;g.add(pad);
  const f=makeFragment("花");f.scale.setScalar(.55);f.position.y=.18;g.add(f);
  g.scale.setScalar(s||1);return g;}
-function rippleRing(pos,color){const m=new THREE.Mesh(new THREE.TorusGeometry(.3,.012,6,32),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.55,depthWrite:false}));
+function rippleRing(pos,color){const m=new THREE.Mesh(new THREE.TorusGeometry(.3,.012,6,32),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.38,depthWrite:false}));
  m.rotation.x=Math.PI/2;m.position.copy(pos);world.add(m);S.ripples.push({mesh:m,t:0});}
 function sunRays(){for(let i=0;i<9;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xffe2a8,transparent:true,opacity:.07,blending:THREE.AdditiveBlending,depthWrite:false}));
   s.position.set((Math.random()-.5)*18,7,(Math.random()-.5)*16-5);s.scale.set(1.4+Math.random(),14+Math.random()*8,1);s.material.rotation=(Math.random()-.5)*.5;world.add(s);}}
-function scrollRods(y){for(const yy of[y]){const r=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,9.6,12),new THREE.MeshStandardMaterial({color:0x6a5742,roughness:.8}));
-  r.rotation.z=Math.PI/2;r.position.set(0,yy,-5.9);world.add(r);}}
+function scrollRods(y){
+ const wood=softMat(0xffffff,{map:tex("rodWood",()=>woodTexture("#8a7258","#4e4030")),rough:.82});
+ const capMat=softMat(0xc9bda0,{rough:.62,metal:.12});
+ for(const yy of y){const r=new THREE.Mesh(new THREE.CylinderGeometry(.115,.115,9.6,20),wood);
+  r.rotation.z=Math.PI/2;r.position.set(0,yy,-5.9);world.add(r);
+  for(const s of[-1,1]){const cap=new THREE.Mesh(new THREE.SphereGeometry(.135,16,12),capMat);
+   cap.scale.set(.55,1,1);cap.position.set(s*4.82,yy,-5.9);world.add(cap);
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(.118,.012,6,20),capMat);
+   ring.rotation.y=Math.PI/2;ring.position.set(s*4.35,yy,-5.9);world.add(ring);}}}
+
+/* ========== 精修建模工具：圆润边缘 + 柔和 PBR ========== */
+// 圆角盒：圆角矩形截面 + 带倒角挤出，消除生硬直角与棱角
+function roundedBoxGeometry(w,h,d,r,seg){
+ r=Math.min(r||.05,w/2-.001,h/2-.001,d/2-.001);seg=seg||3;
+ const iw=w-2*r,ih=h-2*r,x=-iw/2,y=-ih/2;
+ const s=new THREE.Shape();
+ s.moveTo(x+r,y);
+ s.lineTo(x+iw-r,y);s.quadraticCurveTo(x+iw,y,x+iw,y+r);
+ s.lineTo(x+iw,y+ih-r);s.quadraticCurveTo(x+iw,y+ih,x+iw-r,y+ih);
+ s.lineTo(x+r,y+ih);s.quadraticCurveTo(x,y+ih,x,y+ih-r);
+ s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);
+ const g=new THREE.ExtrudeGeometry(s,{depth:d-2*r,bevelEnabled:true,bevelSegments:seg,steps:1,bevelSize:r,bevelThickness:r,curveSegments:8});
+ g.center();g.computeVertexNormals();return g;
+}
+function roundedBox(w,h,d,r,mat){const m=new THREE.Mesh(roundedBoxGeometry(w,h,d,r),mat);m.castShadow=!isCoarse;m.receiveShadow=!isCoarse;return m;}
+// 柔和 PBR：高粗糙度 → 高光柔和不刺眼，无 flatShading → 边缘圆润
+function softMat(color,opt){
+ opt=opt||{};
+ return new THREE.MeshStandardMaterial({color:color,
+  roughness:opt.rough===undefined?.88:opt.rough,metalness:opt.metal===undefined?.02:opt.metal,
+  map:opt.map||null,transparent:opt.opacity!==undefined,opacity:opt.opacity===undefined?1:opt.opacity,
+  side:opt.side||THREE.FrontSide,flatShading:false,
+  emissive:opt.emissive===undefined?0x000000:opt.emissive,
+  emissiveIntensity:opt.emissiveIntensity===undefined?0:opt.emissiveIntensity});
+}
+// 圆润石块：细分二十面体 + 低频自然起伏，无尖锐多面棱角
+function smoothRock(r,seed){
+ const g=new THREE.IcosahedronGeometry(r,2),p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+  const n=1+Math.sin(x*3.1+seed)*.055+Math.cos(y*3.7+seed*1.3)*.05+Math.sin(z*2.9+seed*.7)*.045;
+  p.setXYZ(i,x*n,y*n,z*n);}
+ g.computeVertexNormals();return g;
+}
+// 圆润柱/枝：端部收口的旋转体，替代生硬圆柱
+function taperedStem(rTop,rBot,h,seg){seg=seg||12;
+ const pts=[];
+ for(let i=0;i<=10;i++){const t=i/10;
+  const r=rBot+(rTop-rBot)*t;
+  // 端部圆钝收口，不留尖刺
+  const e=t<.09?r*(.20+.80*Math.sin(t/.09*Math.PI/2)):
+           t>.91?r*(.20+.80*Math.sin((1-t)/.09*Math.PI/2)):r;
+  pts.push(new THREE.Vector2(Math.max(.002,e),t*h));}
+ return new THREE.LatheGeometry(pts,seg);
+}
 
 /* =================== 3D 组件 =================== */
 function makeButterfly(color,scale){
  const g=new THREE.Group();
  const tex=wingTexture(color);
- const mat=new THREE.MeshBasicMaterial({map:tex,color:0xffffff,side:THREE.DoubleSide,transparent:true,opacity:.94,depthWrite:false});
- // 前翅（上）与后翅（下）轮廓
- const fore=new THREE.Shape();fore.moveTo(0,0);fore.bezierCurveTo(.12,.34,.52,.5,.62,.12);fore.bezierCurveTo(.6,-.1,.24,-.12,0,-.02);
- const hind=new THREE.Shape();hind.moveTo(0,0);hind.bezierCurveTo(.1,-.16,.4,-.3,.42,-.05);hind.bezierCurveTo(.4,.06,.14,.04,0,.02);
- const foreGeo=new THREE.ShapeGeometry(fore,12),hindGeo=new THREE.ShapeGeometry(hind,12);
- // 左右翅各成一组，绕身体（Y 轴）扇动
+ // 翅面改用柔和 PBR：受光照影响，高光温润不刺眼
+ const mat=new THREE.MeshStandardMaterial({map:tex,color:0xffffff,side:THREE.DoubleSide,transparent:true,opacity:.96,
+   roughness:.86,metalness:0,depthWrite:false,emissive:new THREE.Color(color),emissiveIntensity:.08});
+ // 圆润饱满的前后翅轮廓
+ const fore=new THREE.Shape();fore.moveTo(0,.02);
+ fore.bezierCurveTo(.10,.30,.42,.52,.60,.34);fore.bezierCurveTo(.70,.22,.66,.02,.50,-.02);
+ fore.bezierCurveTo(.34,-.06,.14,-.06,0,-.02);
+ const hind=new THREE.Shape();hind.moveTo(0,0);
+ hind.bezierCurveTo(.12,-.06,.34,-.12,.40,-.24);hind.bezierCurveTo(.44,-.34,.34,-.42,.20,-.36);
+ hind.bezierCurveTo(.08,-.30,.02,-.16,0,-.04);
+ // 细分翅面 + 轻微弧面弯曲，产生立体柔光层次
+ function curvedWing(shape,sgn){
+  const geo=new THREE.ShapeGeometry(shape,18);geo.scale(sgn,1,1);
+  const p=geo.attributes.position;
+  for(let i=0;i<p.count;i++){const px=p.getX(i),py=p.getY(i);
+   const bow=Math.sin(Math.min(Math.abs(px)/.62,1)*Math.PI)*.045;
+   p.setZ(i,bow*(.4+Math.abs(py)));}
+  geo.computeVertexNormals();return geo;}
  const l=new THREE.Group(),r=new THREE.Group();
- for(const [grp,sgn] of [[l,-1],[r,1]]){
-   const f=new THREE.Mesh(foreGeo,mat),h=new THREE.Mesh(hindGeo,mat);
-   f.scale.x=sgn;h.scale.x=sgn;h.position.set(0,-.04,0);
-   grp.add(f,h);
- }
- // 身体：头、胸、腹
- const bodyMat=new THREE.MeshStandardMaterial({color:0x2c3438,roughness:.8});
- const thorax=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),bodyMat);thorax.scale.set(1,1.3,1);g.add(thorax);
- const abdomen=new THREE.Mesh(new THREE.CylinderGeometry(.018,.03,.24,8),bodyMat);abdomen.rotation.x=Math.PI/2;abdomen.position.z=-.14;g.add(abdomen);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),bodyMat);head.position.z=.1;g.add(head);
- // 触角
- for(const s of[-1,1]){const ant=new THREE.Mesh(new THREE.CylinderGeometry(.004,.006,.16,5),bodyMat);
-   ant.position.set(s*.03,.09,.14);ant.rotation.z=s*.5;g.add(ant);}
+ l.add(new THREE.Mesh(curvedWing(fore,-1),mat),new THREE.Mesh(curvedWing(hind,-1),mat));
+ r.add(new THREE.Mesh(curvedWing(fore,1),mat),new THREE.Mesh(curvedWing(hind,1),mat));
+ // 身体：圆润胶囊分节，头胸腹过渡自然
+ const bodyMat=softMat(0x6e665c,{rough:.86});
+ const thorax=new THREE.Mesh(new THREE.SphereGeometry(.047,16,12),bodyMat);thorax.scale.set(1,1.28,1);g.add(thorax);
+ const abdomen=new THREE.Mesh(new THREE.CapsuleGeometry(.025,.19,4,10),bodyMat);
+ abdomen.rotation.x=Math.PI/2;abdomen.position.z=-.14;g.add(abdomen);
+ for(let i=0;i<3;i++){const seg=new THREE.Mesh(new THREE.TorusGeometry(.026-i*.003,.004,5,10),bodyMat);
+  seg.position.z=-.10-i*.055;g.add(seg);}
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.036,14,10),bodyMat);head.position.z=.10;g.add(head);
+ // 触角：自然弯曲细管 + 圆钝端球
+ for(const s of[-1,1]){
+  const pts=[new THREE.Vector3(s*.02,.02,.11),new THREE.Vector3(s*.055,.09,.19),new THREE.Vector3(s*.105,.145,.255)];
+  const ant=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),10,.004,5,false),bodyMat);g.add(ant);
+  const tip=new THREE.Mesh(new THREE.SphereGeometry(.009,8,6),bodyMat);tip.position.copy(pts[2]);g.add(tip);}
  g.add(l,r);
  g.scale.setScalar(scale||1);
  g.userData={l,r,phase:Math.random()*6.28,flap:5+Math.random()*3,mode:"wander",speed:.3+Math.random()*.4,target:new THREE.Vector3(),life:0};
@@ -404,48 +630,57 @@ function spawnButterfly(pos,color,opt){const o=opt||{};const b=makeButterfly(col
  Object.assign(b.userData,o);world.add(b);S.butterflies.push(b);return b;}
 function makePendant(scale,glow,upright){
  const g=new THREE.Group();
- const jade=new THREE.MeshStandardMaterial({color:0x93d8c4,emissive:0x2f7a68,emissiveIntensity:.28,roughness:.28,metalness:.12,side:THREE.DoubleSide,transparent:true,opacity:.92});
- const gold=new THREE.MeshStandardMaterial({color:0xd9bc82,emissive:0x6b5a35,emissiveIntensity:.2,roughness:.4,metalness:.4});
- // 完整蝶形轮廓（左右对称的双翼），中心在原点
+ // 温润青玉：玉质棉纹 + 低金属度，倒角圆润
+ const jade=softMat(0xffffff,{map:tex("jade",jadeTexture),rough:.40,metal:.05,side:THREE.DoubleSide,opacity:.97,
+   emissive:0x2f6a5c,emissiveIntensity:.14});
+ const gold=softMat(0xd9c49c,{rough:.50,metal:.28,emissive:0x6b5a35,emissiveIntensity:.10});
+ const sub=new THREE.Group();g.add(sub);
+ // 完整蝶形轮廓（左右对称的双翼）
  const wing=new THREE.Shape();
  wing.moveTo(0,.18);
  wing.bezierCurveTo(-.18,.42,-.66,.62,-.72,.24);
  wing.bezierCurveTo(-.76,.02,-.5,-.06,-.34,.02);
  wing.bezierCurveTo(-.4,-.16,-.26,-.36,-.08,-.16);
- wing.lineTo(0,-.12);
- wing.lineTo(.08,-.16);
+ wing.lineTo(0,-.12);wing.lineTo(.08,-.16);
  wing.bezierCurveTo(.26,-.36,.4,-.16,.34,.02);
  wing.bezierCurveTo(.5,-.06,.76,.02,.72,.24);
  wing.bezierCurveTo(.66,.62,.18,.42,0,.18);
- const geo=new THREE.ShapeGeometry(wing,18);
- const w=new THREE.Mesh(geo,jade);
- if(upright)w.rotation.x=-.1;else w.rotation.x=-Math.PI/2;
- g.add(w);
- // 翅上镂空纹样（小圆孔＋弧纹）
+ // 有厚度的玉片：倒角消除锋利边缘
+ const geo=new THREE.ExtrudeGeometry(wing,{depth:.05,bevelEnabled:true,bevelSegments:3,steps:1,
+   bevelSize:.022,bevelThickness:.018,curveSegments:20});
+ geo.translate(0,0,-.025);
+ sub.add(new THREE.Mesh(geo,jade));
+ // 金边包边：沿轮廓的细圆管
+ const edgePts=wing.getPoints(80).map(p=>new THREE.Vector3(p.x,p.y,.043));
+ sub.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edgePts,true),110,.007,5,true),gold));
+ // 镂空雕纹：同心环 + 翅缘点珠 + 云纹短弧
  for(const s of[-1,1]){
-   const hole=new THREE.Mesh(new THREE.RingGeometry(.1,.13,18),gold);
-   hole.position.set(s*.42,upright?.22:0,upright?.012:.01);
-   if(!upright)hole.rotation.x=-Math.PI/2;
-   g.add(hole);
+  for(let k=0;k<2;k++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.072+k*.042,.006,6,28),gold);
+   ring.position.set(s*.42,.25,.055);sub.add(ring);}
+  const lower=new THREE.Mesh(new THREE.TorusGeometry(.052,.005,6,24),gold);
+  lower.position.set(s*.24,-.19,.055);sub.add(lower);
+  for(let k=0;k<4;k++){const dot=new THREE.Mesh(new THREE.SphereGeometry(.011,8,6),gold);
+   dot.position.set(s*(.28+k*.13),.47-k*.035,.055);sub.add(dot);}
+  const arc=new THREE.Mesh(new THREE.TorusGeometry(.10,.005,5,20,Math.PI*1.1),gold);
+  arc.position.set(s*.46,.10,.055);arc.rotation.z=s*.4;sub.add(arc);
  }
- // 蝶身（金）
- const body=new THREE.Mesh(new THREE.CylinderGeometry(.025,.045,.52,10),gold);
- if(upright)body.position.y=.02;else{body.rotation.x=Math.PI/2;body.position.y=0;}
- g.add(body);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),gold);
- if(upright)head.position.y=.32;else head.position.set(0,0,.28);
- g.add(head);
- // 触角
- for(const s of[-1,1]){const ant=new THREE.Mesh(new THREE.CylinderGeometry(.005,.008,.2,5),gold);
-   if(upright){ant.position.set(s*.05,.42,0);ant.rotation.z=s*.45;}
-   else{ant.position.set(s*.05,0,.42);ant.rotation.x=Math.PI/2;ant.rotation.y=s*.45;}
-   g.add(ant);}
- if(glow!==0)addGlow(g,0x8fe0cf,glow===undefined?2.4:glow,0);
+ // 蝶身：分节胶囊 + 圆头 + 弯曲触角
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.028,.34,4,12),gold);body.position.y=.02;sub.add(body);
+ for(let i=0;i<3;i++){const seg=new THREE.Mesh(new THREE.TorusGeometry(.029,.004,5,12),gold);
+  seg.position.y=.13-i*.10;seg.rotation.x=Math.PI/2;sub.add(seg);}
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.051,14,10),gold);head.position.y=.30;sub.add(head);
+ for(const s of[-1,1]){
+  const pts=[new THREE.Vector3(s*.02,.34,0),new THREE.Vector3(s*.07,.43,0),new THREE.Vector3(s*.12,.49,0)];
+  sub.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),10,.005,5,false),gold));
+  const tip=new THREE.Mesh(new THREE.SphereGeometry(.011,8,6),gold);tip.position.copy(pts[2]);sub.add(tip);}
+ // 整体朝向：平放于案几 / 立起展示
+ sub.rotation.x=upright?-.1:-Math.PI/2;
+ if(glow!==0)addGlow(g,0xa8ddcb,glow===undefined?2.2:glow,0);
  g.scale.setScalar(scale||1);return g;
 }
 function makeFragment(type){
- const g=new THREE.Group();const colors={"风":0xbcd8d2,"露":0xa9d4e8,"光":0xecd9a0,"花":0xe9b9c1,"流水":0x9cc8d8};
- const col=colors[type];const mat=new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.6,roughness:.4,metalness:.1});
+ const g=new THREE.Group();const colors={"风":0xc6d8cc,"露":0xbfd6dc,"光":0xdfd3ae,"花":0xdcc2c4,"流水":0xb8ced4};
+ const col=colors[type];const mat=softMat(col,{rough:.62,metal:.02,emissive:col,emissiveIntensity:.28});
  if(type==="风"){
    const t=new THREE.Mesh(new THREE.TorusGeometry(.26,.022,8,28,Math.PI*1.6),mat);t.rotation.x=.5;g.add(t);
    const t2=new THREE.Mesh(new THREE.TorusGeometry(.17,.018,8,24,Math.PI*1.5),mat);t2.rotation.y=1;g.add(t2);
@@ -453,7 +688,7 @@ function makeFragment(type){
    const s=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),mat);s.scale.y=1.35;g.add(s);
    const c=new THREE.Mesh(new THREE.ConeGeometry(.13,.25,12),mat);c.position.y=.3;g.add(c);
  }else if(type==="光"){
-   g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(.2,0),mat));
+   g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(.2,1),mat));
    for(let i=0;i<6;i++){const a=i*Math.PI/3;const line=new THREE.Mesh(new THREE.BoxGeometry(.025,.22,.025),mat);
      line.position.set(Math.cos(a)*.34,Math.sin(a)*.34,0);line.rotation.z=a-Math.PI/2;g.add(line);}
  }else if(type==="花"){
@@ -470,8 +705,8 @@ function makeFragment(type){
 }
 function makeCocoon(color,innerColor){
  const g=new THREE.Group();
- const shell=new THREE.Mesh(new THREE.SphereGeometry(.52,18,14),
-   new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.35,transparent:true,opacity:.4,roughness:.25,side:THREE.DoubleSide,depthWrite:false}));
+ const shell=new THREE.Mesh(new THREE.SphereGeometry(.52,24,18),
+   new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.20,transparent:true,opacity:.46,roughness:.58,side:THREE.DoubleSide,depthWrite:false}));
  shell.scale.set(1,1.35,1);g.add(shell);
  const threadMat=new THREE.LineBasicMaterial({color:0xdcece8,transparent:true,opacity:.42});
  for(let i=0;i<9;i++){const a=i*Math.PI*2/9;const pts=[];
@@ -496,14 +731,15 @@ function burst(pos,color,count){
  world.add(pts);S.particles.push({pts,v,life:0});
 }
 function ground(color,size,rough){
- const g=new THREE.PlaneGeometry(size||80,size||80,56,56);g.rotateX(-Math.PI/2);
+ const SZ=size||80;
+ const g=new THREE.PlaneGeometry(SZ,SZ,72,72);g.rotateX(-Math.PI/2);
  const pos=g.attributes.position;
+ // 平滑低频起伏，去掉随机抖动带来的粗糙噪点
  for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);
-   pos.setY(i,Math.sin(x*.22)*.16+Math.cos(z*.19)*.13+Math.sin(x*.07+z*.11)*.22+(Math.random()-.5)*.04);}
+   pos.setY(i,Math.sin(x*.19)*.11+Math.cos(z*.16)*.09+Math.sin(x*.06+z*.09)*.16);}
  g.computeVertexNormals();
  const gtex=tex("ground",terrainTexture);
- gtex.repeat.set(16,16);
- const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:rough||.96,metalness:0,map:gtex}));
+ const m=new THREE.Mesh(g,softMat(color,{map:gtex,rough:rough||.96}));
  m.receiveShadow=!isCoarse;world.add(m);return m;
 }
 function mistPlane(x,y,z,w,h,color,op){
@@ -511,52 +747,80 @@ function mistPlane(x,y,z,w,h,color,op){
  s.position.set(x,y,z);s.scale.set(w,h,1);world.add(s);return s;
 }
 function waterTexture(){const c=document.createElement("canvas");c.width=128;c.height=256;const x=c.getContext("2d");
- x.fillStyle="#6fa9b4";x.fillRect(0,0,128,256);
- x.strokeStyle="rgba(225,245,245,.45)";x.lineWidth=2;
+ x.fillStyle="#a9c6c6";x.fillRect(0,0,128,256);
+ x.strokeStyle="rgba(240,248,242,.30)";x.lineWidth=2;
  for(let i=0;i<18;i++){const y=i*15+8;x.beginPath();for(let px=0;px<=128;px+=8){const yy=y+Math.sin(px*.08+i*.9)*3;px===0?x.moveTo(px,yy):x.lineTo(px,yy);}x.stroke();}
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,5);return t;}
 function robeFigure(x,z,opt){
  opt=opt||{};const g=new THREE.Group();
- const col=opt.color||0x54637a,skin=0xe6cbb4,hairCol=opt.hair||0x23292e;
- const cloth=new THREE.MeshStandardMaterial({color:col,roughness:.92,flatShading:false});
- const trim=new THREE.MeshStandardMaterial({color:opt.trim||0xd9c48a,roughness:.6,metalness:.15});
- // 衣袍：旋转体，肩宽下摆宽，有腰身
- const profile=[new THREE.Vector2(.02,0),new THREE.Vector2(.52,.02),new THREE.Vector2(.5,.25),
-   new THREE.Vector2(.36,.7),new THREE.Vector2(.29,1.15),new THREE.Vector2(.33,1.45),
-   new THREE.Vector2(.34,1.6),new THREE.Vector2(.26,1.72),new THREE.Vector2(.14,1.78),new THREE.Vector2(.1,1.82)];
- const robe=new THREE.Mesh(new THREE.LatheGeometry(profile,20),cloth);g.add(robe);
- // 交领（两片斜襟）
- for(const s of[-1,1]){const lapel=new THREE.Mesh(new THREE.PlaneGeometry(.26,.5),new THREE.MeshStandardMaterial({color:opt.lapel||0xdfe6e2,roughness:.9,side:THREE.DoubleSide}));
-   lapel.position.set(s*.1,1.6,.27);lapel.rotation.z=s*.55;g.add(lapel);}
- // 腰带
- const belt=new THREE.Mesh(new THREE.CylinderGeometry(.3,.31,.12,16),trim);belt.position.y=1.12;g.add(belt);
- // 脖颈
- const neck=new THREE.Mesh(new THREE.CylinderGeometry(.075,.085,.16,10),new THREE.MeshStandardMaterial({color:skin,roughness:1}));neck.position.y=1.88;g.add(neck);
- // 头：椭球
- const head=new THREE.Mesh(new THREE.SphereGeometry(.21,18,14),new THREE.MeshStandardMaterial({color:skin,roughness:.95}));
- head.scale.set(.9,1.12,.92);head.position.y=2.12;g.add(head);
- // 发：后脑壳 + 发髻 + 发簪
- const hair=new THREE.Mesh(new THREE.SphereGeometry(.215,18,14,0,6.29,0,1.35),new THREE.MeshStandardMaterial({color:hairCol,roughness:1}));
- hair.scale.set(.94,1.1,.95);hair.position.y=2.14;g.add(hair);
- const bun=new THREE.Mesh(new THREE.SphereGeometry(.1,12,10),new THREE.MeshStandardMaterial({color:hairCol,roughness:1}));
- bun.position.set(0,2.36,-.05);g.add(bun);
- const pin=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.3,8),trim);pin.rotation.z=Math.PI/2;pin.position.set(0,2.36,-.05);g.add(pin);
- // 五官：眉眼（极简，远看有神）
- const eyeMat=new THREE.MeshBasicMaterial({color:0x2b2622});
- for(const s of[-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),eyeMat);
-   eye.position.set(s*.075,2.13,.19);g.add(eye);}
- // 手臂（垂于身侧）
- for(const s of[-1,1]){const arm=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.72,10),cloth);
-   arm.position.set(s*.36,1.3,.02);arm.rotation.z=s*.16;g.add(arm);
-   const hand=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),new THREE.MeshStandardMaterial({color:skin,roughness:1}));
-   hand.position.set(s*.42,.94,.02);g.add(hand);}
- // 外婆：白发 + 拐杖
+ const col=opt.color||0x6e7d89,skin=0xe8d3bd,hairCol=opt.hair||0x4a4640;
+ const cssHex=h=>"#"+h.toString(16).padStart(6,"0");
+ // 布料：程序化褶皱 + 织纹，颜色由纹理提供，PBR 柔和
+ const clothMap=tex("cloth_"+col.toString(16),()=>clothTexture(cssHex(col)));
+ const cloth=softMat(0xffffff,{map:clothMap,rough:.94});
+ const trim=softMat(opt.trim||0xc9bda0,{rough:.72,metal:.08});
+ const lapelMat=softMat(opt.lapel||0xe9e6dc,{rough:.92,side:THREE.DoubleSide});
+ const skinMat=softMat(skin,{rough:.98});
+ const hairMat=softMat(hairCol,{rough:.96});
+ // 衣袍：样条平滑轮廓，肩宽、收腰、下摆舒展
+ const raw=[[.02,0],[.50,.02],[.48,.25],[.35,.70],[.28,1.15],[.32,1.45],[.33,1.60],[.25,1.72],[.13,1.78],[.09,1.82]];
+ const curve=new THREE.SplineCurve(raw.map(p=>new THREE.Vector2(p[0],p[1])));
+ const robe=new THREE.Mesh(new THREE.LatheGeometry(curve.getPoints(44),32),cloth);g.add(robe);
+ // 衣摆滚边 + 层次
+ const hem=new THREE.Mesh(new THREE.TorusGeometry(.495,.018,8,36),trim);hem.rotation.x=Math.PI/2;hem.position.y=.045;g.add(hem);
+ const hem2=new THREE.Mesh(new THREE.TorusGeometry(.455,.010,6,36),lapelMat);hem2.rotation.x=Math.PI/2;hem2.position.y=.13;g.add(hem2);
+ // 交领（两片斜襟，带细滚边）
+ for(const s of[-1,1]){
+  const lapel=new THREE.Mesh(new THREE.PlaneGeometry(.28,.54),lapelMat);
+  lapel.position.set(s*.105,1.60,.275);lapel.rotation.z=s*.55;g.add(lapel);
+  const edge=new THREE.Mesh(new THREE.BoxGeometry(.012,.54,.012),trim);
+  edge.position.set(s*.21,1.60,.283);edge.rotation.z=s*.55;g.add(edge);}
+ // 腰带 + 结 + 垂带（古风器物细节）
+ const belt=new THREE.Mesh(new THREE.CylinderGeometry(.305,.315,.13,24),trim);belt.position.y=1.12;g.add(belt);
+ const knot=new THREE.Mesh(new THREE.SphereGeometry(.068,12,10),trim);knot.position.set(0,1.12,.315);g.add(knot);
+ for(const s of[-1,1]){const ribbon=new THREE.Mesh(roundedBoxGeometry(.052,.52,.018,.016),trim);
+  ribbon.position.set(s*.055,.83,.322);ribbon.rotation.z=s*.055;g.add(ribbon);}
+ // 脖颈与圆润头部
+ const neck=new THREE.Mesh(new THREE.CapsuleGeometry(.072,.12,4,12),skinMat);neck.position.y=1.87;g.add(neck);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.21,24,18),skinMat);
+ head.scale.set(.88,1.10,.90);head.position.y=2.12;g.add(head);
+ // 发：后脑 + 发髻 + 发簪 + 鬓发
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.215,24,18,0,6.29,0,1.38),hairMat);
+ hair.scale.set(.94,1.10,.95);hair.position.y=2.14;g.add(hair);
+ const bun=new THREE.Mesh(new THREE.SphereGeometry(.10,16,12),hairMat);bun.position.set(0,2.36,-.05);g.add(bun);
+ const pin=new THREE.Mesh(new THREE.CapsuleGeometry(.011,.26,4,8),trim);pin.rotation.z=Math.PI/2;pin.position.set(0,2.36,-.05);g.add(pin);
+ const pinBead=new THREE.Mesh(new THREE.SphereGeometry(.024,10,8),softMat(0xbcd8c8,{rough:.5,metal:.1}));
+ pinBead.position.set(.16,2.36,-.05);g.add(pinBead);
+ for(const s of[-1,1]){const lock=new THREE.Mesh(new THREE.CapsuleGeometry(.026,.20,4,8),hairMat);
+  lock.position.set(s*.17,2.02,.055);lock.rotation.z=s*.18;g.add(lock);}
+ // 五官：细长眉眼 + 淡唇，柔和有神
+ const inkMat=softMat(0x4a423c,{rough:1});
+ for(const s of[-1,1]){
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.019,10,8),inkMat);
+  eye.scale.set(1.5,.55,.5);eye.position.set(s*.075,2.135,.186);g.add(eye);
+  const brow=new THREE.Mesh(new THREE.TorusGeometry(.036,.005,5,14,Math.PI*.8),inkMat);
+  brow.position.set(s*.078,2.19,.182);brow.rotation.z=s*.1+.2;g.add(brow);}
+ const lip=new THREE.Mesh(new THREE.SphereGeometry(.014,10,8),softMat(0xc09a90,{rough:1}));
+ lip.scale.set(1.3,.5,.4);lip.position.set(0,2.055,.195);g.add(lip);
+ // 手臂：喇叭袖（上窄下宽）+ 袖口滚边 + 椭球手
+ for(const s of[-1,1]){
+  const sleeve=new THREE.Mesh(new THREE.LatheGeometry([
+   new THREE.Vector2(.235,0),new THREE.Vector2(.20,.16),new THREE.Vector2(.14,.40),
+   new THREE.Vector2(.10,.60),new THREE.Vector2(.085,.72)],20),cloth);
+  sleeve.position.set(s*.34,.96,.02);sleeve.rotation.z=s*.14;g.add(sleeve);
+  const cuff=new THREE.Mesh(new THREE.TorusGeometry(.235,.014,6,24),trim);
+  cuff.rotation.x=Math.PI/2;cuff.position.set(s*.39,.965,.02);g.add(cuff);
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(.072,14,10),skinMat);
+  hand.scale.set(.85,1.15,.70);hand.position.set(s*.43,.90,.05);g.add(hand);}
+ // 外婆：银发 + 圆头拐杖
  if(opt.elder){
-   hair.material=new THREE.MeshStandardMaterial({color:0xc8c6c0,roughness:1});
-   bun.material=hair.material;
-   const staff=new THREE.Mesh(new THREE.CylinderGeometry(.022,.03,1.7,8),new THREE.MeshStandardMaterial({color:0x6b5340,roughness:.85}));
-   staff.position.set(.62,.85,.05);g.add(staff);
-   const knob=new THREE.Mesh(new THREE.SphereGeometry(.06,10,8),trim);knob.position.set(.62,1.72,.05);g.add(knob);
+  const silver=softMat(0xdad6cc,{rough:.97});
+  hair.material=silver;bun.material=silver;
+  const staff=new THREE.Mesh(taperedStem(.022,.030,1.70,12),softMat(0x8a7360,{rough:.88}));
+  staff.position.set(.62,0,.05);g.add(staff);
+  const knob=new THREE.Mesh(new THREE.SphereGeometry(.058,14,10),trim);knob.position.set(.62,1.72,.05);g.add(knob);
+  const ferrule=new THREE.Mesh(new THREE.TorusGeometry(.028,.008,6,14),trim);
+  ferrule.rotation.x=Math.PI/2;ferrule.position.set(.62,.12,.05);g.add(ferrule);
  }
  g.position.set(x,0,z);g.scale.setScalar(opt.scale||1);
  g.traverse(n=>{if(n.isMesh)n.castShadow=!isCoarse;});
@@ -587,7 +851,7 @@ function mountainBackdrop(far,near){
 function leafClusterTexture(){const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");
  for(let i=0;i<18;i++){const cx=64+(Math.random()-.5)*76,cy=64+(Math.random()-.5)*76,len=20+Math.random()*26,ang=Math.random()*6.28;
    x.save();x.translate(cx,cy);x.rotate(ang);
-   const g=x.createLinearGradient(0,-len/2,0,len/2);g.addColorStop(0,"rgba(122,172,132,.95)");g.addColorStop(1,"rgba(44,90,66,.88)");
+   const g=x.createLinearGradient(0,-len/2,0,len/2);g.addColorStop(0,"rgba(176,202,174,.88)");g.addColorStop(1,"rgba(116,152,128,.78)");
    x.fillStyle=g;x.beginPath();x.moveTo(0,-len/2);x.quadraticCurveTo(len*.17,0,0,len/2);x.quadraticCurveTo(-len*.17,0,0,-len/2);x.fill();x.restore();}
  return new THREE.CanvasTexture(c);}
 // 柔和云团纹理
@@ -599,7 +863,7 @@ function cloudTexture(){const c=document.createElement("canvas");c.width=256;c.h
 // 草丛纹理
 function grassTexture(){const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");
  for(let i=0;i<26;i++){const bx=10+Math.random()*108,h=22+Math.random()*46,lean=(Math.random()-.5)*26;
-   x.strokeStyle="rgba("+(62+Math.random()*40)+","+(112+Math.random()*46)+","+(82+Math.random()*30)+","+(.4+Math.random()*.4)+")";
+   x.strokeStyle="rgba("+(126+Math.random()*32)+","+(158+Math.random()*30)+","+(134+Math.random()*26)+","+(.26+Math.random()*.28)+")";
    x.lineWidth=1+Math.random()*2;x.beginPath();x.moveTo(bx,128);x.quadraticCurveTo(bx+lean*.3,128-h*.6,bx+lean,128-h);x.stroke();}
  return new THREE.CanvasTexture(c);}
 // 云海层：几片水平云缓慢飘动
@@ -621,93 +885,151 @@ function grassField(count,area,color){
 }
 // 月轮/日轮：柔光晕 + 清晰圆盘
 function celestialOrb(color,size,x,y,z){
- const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color,transparent:true,opacity:.4,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
- halo.scale.set(size,size,1);halo.position.set(x,y,z);world.add(halo);
- const core=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
- core.scale.set(size*.32,size*.32,1);core.position.set(x,y,z);world.add(core);}
-// 体积光束：上窄下宽的柔和光锥，用渐变纹理避免生硬斜条
+ // 淡淡日/月轮：柔光晕 + 温润圆盘，不刺眼
+ const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color,transparent:true,opacity:.10,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
+ halo.scale.set(size*1.25,size*1.25,1);halo.position.set(x,y,z);world.add(halo);
+ const core=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xfff6e4,transparent:true,opacity:.38,depthWrite:false,fog:false}));
+ core.scale.set(size*.30,size*.30,1);core.position.set(x,y,z);world.add(core);}
+// 丁达尔光束：横向柔和钟形 + 纵向缓降，边缘完全弥散，无生硬斜条
 function shaftTexture(){const c=document.createElement("canvas");c.width=64;c.height=256;const x=c.getContext("2d");
- const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,"rgba(255,255,255,.55)");g.addColorStop(.35,"rgba(255,255,255,.22)");g.addColorStop(1,"rgba(255,255,255,0)");
+ const g=x.createLinearGradient(0,0,0,256);
+ g.addColorStop(0,"rgba(255,255,255,.42)");g.addColorStop(.28,"rgba(255,255,255,.24)");
+ g.addColorStop(.62,"rgba(255,255,255,.09)");g.addColorStop(1,"rgba(255,255,255,0)");
  x.fillStyle=g;x.fillRect(0,0,64,256);
- const h=x.createLinearGradient(0,0,64,0);h.addColorStop(0,"rgba(0,0,0,1)");h.addColorStop(.5,"rgba(0,0,0,0)");h.addColorStop(1,"rgba(0,0,0,1)");
+ // 横向渐隐用平滑钟形（多段近似高斯），避免硬边
+ const h=x.createLinearGradient(0,0,64,0);
+ h.addColorStop(0,"rgba(0,0,0,1)");h.addColorStop(.14,"rgba(0,0,0,.72)");h.addColorStop(.3,"rgba(0,0,0,.22)");
+ h.addColorStop(.5,"rgba(0,0,0,0)");h.addColorStop(.7,"rgba(0,0,0,.22)");h.addColorStop(.86,"rgba(0,0,0,.72)");h.addColorStop(1,"rgba(0,0,0,1)");
  x.globalCompositeOperation="destination-out";x.fillStyle=h;x.fillRect(0,0,64,256);
  return new THREE.CanvasTexture(c);}
 function lightShafts(color,count){
  const t=tex("shaft",shaftTexture);
- const g=new THREE.PlaneGeometry(1,15);
+ const g=new THREE.PlaneGeometry(1,18);
+ // 金色侧逆光统一自右后方斜射，宽而淡，形成朦胧弥散的丁达尔空气层
+ const gold=color||0xf6dfae;
  for(let i=0;i<count;i++){
-   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,color,transparent:true,opacity:.1+Math.random()*.07,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));
-   m.scale.x=1.4+Math.random()*1.6;m.position.set((Math.random()-.5)*22,7,(Math.random()-.5)*18-4);
-   m.rotation.z=.1+Math.random()*.16;m.rotation.y=(Math.random()-.5)*.25;world.add(m);}
+   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,color:gold,transparent:true,opacity:.032+Math.random()*.022,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));
+   m.scale.x=2.2+Math.random()*2.6;m.position.set((Math.random()-.5)*26,8,-7-Math.random()*16);
+   m.rotation.z=.14+Math.random()*.10;m.rotation.y=(Math.random()-.5)*.18;world.add(m);}
 }
 function willowTree(x,z){
  const g=new THREE.Group();
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.1,.22,4.4,8),new THREE.MeshStandardMaterial({color:0x4a4438,roughness:1}));trunk.position.y=2.2;g.add(trunk);
+ const bark=softMat(0xffffff,{map:tex("bark",()=>woodTexture("#7a6c58","#4e4234")),rough:.94});
+ const trunk=new THREE.Mesh(taperedStem(.11,.21,4.4,16),bark);g.add(trunk);
+ // 自然分叉枝
+ for(let i=0;i<3;i++){const a=i/3*6.28;
+  const br=new THREE.Mesh(taperedStem(.024,.055,1.45,10),bark);
+  br.position.set(Math.cos(a)*.10,3.15,Math.sin(a)*.10);
+  br.rotation.z=Math.cos(a)*.52;br.rotation.x=-Math.sin(a)*.52;g.add(br);}
+ // 树冠：多球簇，圆润自然，无 flatShading 棱角
+ const leafMat=softMat(0x9dbba4,{rough:.96});
+ for(let i=0;i<11;i++){const a=i/11*6.28,r=.5+Math.random()*.8;
+  const cl=new THREE.Mesh(new THREE.SphereGeometry(.60+Math.random()*.32,16,12),leafMat);
+  cl.position.set(Math.cos(a)*r,4.22+(Math.random()-.5)*.55,Math.sin(a)*r);
+  cl.scale.y=.72;g.add(cl);}
+ // 垂柳：柔和叶簇长条
  const t=tex("leaf",leafClusterTexture);
- const crown=new THREE.Mesh(new THREE.SphereGeometry(1.5,10,8),new THREE.MeshStandardMaterial({color:0x5f8f70,roughness:1,flatShading:true,transparent:true,opacity:.9}));
- crown.position.y=4.3;crown.scale.y=.55;g.add(crown);
- for(let i=0;i<12;i++){const a=i/12*6.28,rr=.7+Math.random()*.8;const drape=new THREE.Mesh(new THREE.PlaneGeometry(.55,1.8+Math.random()*1.2),
-   new THREE.MeshBasicMaterial({map:t,color:0x8fae86,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));
-   drape.position.set(Math.cos(a)*rr,3.3,Math.sin(a)*rr);drape.rotation.y=a;g.add(drape);}
+ const drapeMat=new THREE.MeshBasicMaterial({map:t,color:0xb6cfb0,transparent:true,opacity:.60,side:THREE.DoubleSide,depthWrite:false});
+ for(let i=0;i<14;i++){const a=i/14*6.28,rr=.75+Math.random()*.9;
+  const drape=new THREE.Mesh(new THREE.PlaneGeometry(.60,1.9+Math.random()*1.3),drapeMat);
+  drape.position.set(Math.cos(a)*rr,3.15,Math.sin(a)*rr);drape.rotation.y=a;g.add(drape);}
  g.position.set(x,0,z);world.add(g);return g;}
 function reeds(count,color){
- const tipMat=new THREE.MeshStandardMaterial({color:color||0xbfa878,roughness:1});
- const stemMat=new THREE.MeshStandardMaterial({color:0x6f8a6a,roughness:1});
+ const tipMat=softMat(color||0xc4b392,{rough:.96});
+ const stemMat=softMat(0x95ad92,{rough:.96});
  for(let i=0;i<count;i++){const x=(Math.random()-.5)*16,z=(Math.random()-.5)*20+3,h=.9+Math.random()*1.1;
    const lean=(Math.random()-.5)*.3;
-   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.006,.012,h,5),stemMat);
-   stem.position.set(x,h/2,z);stem.rotation.z=lean;world.add(stem);
-   // 柔软的椭圆芦穗，替代尖锐三角锥
-   const tip=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),tipMat);
-   tip.scale.set(1,3.2+.4*Math.random(),1);tip.position.set(x+lean*h*.25,h+.12,z);world.add(tip);}
+   const stem=new THREE.Mesh(taperedStem(.006,.012,h,6),stemMat);
+   stem.position.set(x,0,z);stem.rotation.z=lean;world.add(stem);
+   // 柔软饱满的芦穗（圆头胶囊），边缘圆润
+   const tip=new THREE.Mesh(new THREE.CapsuleGeometry(.040,.10,4,8),tipMat);
+   tip.scale.set(1,1.6+.35*Math.random(),1);
+   tip.position.set(x+lean*h*.25,h+.10,z);world.add(tip);
+   const blade=new THREE.Mesh(leafGeometry(),stemMat);
+   blade.scale.setScalar(.8);blade.position.set(x,h*.55,z);blade.rotation.y=Math.random()*6.28;world.add(blade);}
 }
 
 /* =================== 场景构建 =================== */
 function scenePrologue(){
- palette(0x2a3440,0xb9aa96,0x2b2e33);
- // 室内卧房：木地板
- scene.fog.density=.012;
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.MeshStandardMaterial({color:0x4a3b30,roughness:.95,map:tex("floorWood",()=>inkTexture("#8a6d52","#5c4736"))}));
+ palette(0x7b8087,0xc4b8a2,0xb8b0a0,.007);atmosphere(0xf6e6c8,.035);
+ // 室内卧房：细腻木纹地板
+ scene.fog.density=.007;
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),
+  softMat(0xffffff,{map:tex("floorWood",()=>woodTexture("#8c7458","#5a4836")),rough:.90}));
  floor.rotation.x=-Math.PI/2;floor.receiveShadow=!isCoarse;world.add(floor);
- const wallMat=new THREE.MeshStandardMaterial({color:0x8d8271,roughness:1,map:tex("wall",()=>inkTexture("#d8ceb8","#b6a992")),side:THREE.DoubleSide});
- const darkWood=new THREE.MeshStandardMaterial({color:0x3d3027,roughness:.85});
- // 后墙（带窗洞：分成四块围出窗）
+ const wallMat=softMat(0xffffff,{map:tex("wall",plasterTexture),rough:.98,side:THREE.DoubleSide});
+ const darkWood=softMat(0xffffff,{map:tex("darkWood",()=>woodTexture("#5c4a38","#352a20")),rough:.86});
  const backZ=-7;
  const wallSeg=(w,h,x,y,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),wallMat);m.position.set(x,y,z);world.add(m);return m;};
  wallSeg(30,5,0,2.5,backZ);
- // 纸格窗（透月光），贴在墙前
- const win=new THREE.Mesh(new THREE.PlaneGeometry(3.4,2.9),new THREE.MeshStandardMaterial({color:0xe8dcc0,emissive:0xb9b79a,emissiveIntensity:.5,roughness:1}));
+ // 纸格窗：温润透光，不刺眼
+ const win=new THREE.Mesh(new THREE.PlaneGeometry(3.4,2.9),
+  softMat(0xf0e6cd,{rough:.98,emissive:0xc9c2a6,emissiveIntensity:.30}));
  win.position.set(-4.2,2.8,backZ+.06);world.add(win);
- // 窗棂格栅
- const gridMat=new THREE.MeshStandardMaterial({color:0x453a2e,roughness:.9});
- for(let i=0;i<=4;i++){const v=new THREE.Mesh(new THREE.BoxGeometry(.05,2.9,.05),gridMat);v.position.set(-5.9+i*.85,2.8,backZ+.1);world.add(v);}
- for(let i=0;i<=4;i++){const h=new THREE.Mesh(new THREE.BoxGeometry(3.4,.05,.05),gridMat);h.position.set(-4.2,1.35+i*.725,backZ+.1);world.add(h);}
+ // 窗棂：圆润细木条（倒角消除直角）
+ const gridMat=softMat(0x8a7860,{rough:.88});
+ for(let i=0;i<=4;i++){const v=roundedBox(.055,2.9,.055,.018,gridMat);v.position.set(-5.9+i*.85,2.8,backZ+.1);world.add(v);}
+ for(let i=0;i<=4;i++){const h=roundedBox(3.4,.055,.055,.018,gridMat);h.position.set(-4.2,1.35+i*.725,backZ+.1);world.add(h);}
  // 窗外竹影与月色
- const moonlight=new THREE.PointLight(0xcfe0e0,1.6,16);moonlight.position.set(-4.2,3,backZ+.5);world.add(moonlight);
- for(let i=0;i<6;i++){const s=new THREE.Mesh(new THREE.PlaneGeometry(.05,3),new THREE.MeshBasicMaterial({color:0x2c3a33,transparent:true,opacity:.5}));
+ const moonlight=new THREE.PointLight(0xe8e2cf,.82,18);moonlight.position.set(-4.2,3,backZ+.5);world.add(moonlight);
+ for(let i=0;i<6;i++){const s=new THREE.Mesh(new THREE.PlaneGeometry(.05,3),
+   new THREE.MeshBasicMaterial({color:0x71806f,transparent:true,opacity:.26}));
    s.position.set(-5.6+i*.55,2.8,backZ+.04);s.rotation.z=(Math.random()-.5)*.08;world.add(s);}
  // 侧墙
  const sideL=new THREE.Mesh(new THREE.PlaneGeometry(16,5),wallMat);sideL.rotation.y=Math.PI/2;sideL.position.set(-9,2.5,0);world.add(sideL);
  const sideR=new THREE.Mesh(new THREE.PlaneGeometry(16,5),wallMat);sideR.rotation.y=-Math.PI/2;sideR.position.set(9,2.5,0);world.add(sideR);
- // 天花与顶梁
- const ceil=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.MeshStandardMaterial({color:0x6b5b4a,roughness:1,side:THREE.DoubleSide}));
+ // 天花与圆润顶梁
+ const ceil=new THREE.Mesh(new THREE.PlaneGeometry(30,30),softMat(0x9a8a74,{rough:.98,side:THREE.DoubleSide}));
  ceil.rotation.x=Math.PI/2;ceil.position.y=5;world.add(ceil);
- for(const bz of[-5,-1,3]){const beam=new THREE.Mesh(new THREE.BoxGeometry(18,.22,.22),darkWood);beam.position.set(0,4.82,bz);world.add(beam);}
- // 床榻（右后方）
- const bed=new THREE.Mesh(new THREE.BoxGeometry(3.4,.5,5),darkWood);bed.position.set(4,0.3,-2.5);bed.receiveShadow=!isCoarse;world.add(bed);
- const quilt=new THREE.Mesh(new THREE.BoxGeometry(3.2,.18,4.6),new THREE.MeshStandardMaterial({color:0x9aa8a4,roughness:1}));quilt.position.set(4,.62,-2.5);world.add(quilt);
- for(const dz of[-1.3,1.3]){const pillow=new THREE.Mesh(new THREE.SphereGeometry(.5,12,8),new THREE.MeshStandardMaterial({color:0xd8d2c2,roughness:1}));pillow.scale.set(1,.4,.6);pillow.position.set(4,.78,-2.5+dz*1.4);world.add(pillow);}
- // 床幔
- for(const dx of[-1.6,1.6]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,3.2,8),darkWood);p.position.set(4+dx,1.9,-4.8);world.add(p);}
- // 案几（玉佩放在上面，玩家正前方）
- const table=new THREE.Mesh(new THREE.BoxGeometry(2.4,.14,1.3),darkWood);table.position.set(0,.9,-3.2);table.castShadow=!isCoarse;world.add(table);
- for(const dx of[-1,1])for(const dz of[-.5,.5]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.9,8),darkWood);leg.position.set(dx,.45,-3.2+dz);world.add(leg);}
- const pendant=makePendant(.9);pendant.position.set(0,1.18,-3.2);world.add(pendant);
- const grand=robeFigure(2.3,-4.4,{color:0x5a6a72,trim:0xcbb98e,lapel:0xe4e2d8,elder:true,scale:1});grand.rotation.y=-.5;
- // 案上灯：暖色
- const light=new THREE.PointLight(0xffcf8c,1.5,10);light.position.set(0,2.1,-3);world.add(light);
- const lamp=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),new THREE.MeshStandardMaterial({color:0xffdca8,emissive:0xffb86b,emissiveIntensity:.9}));lamp.position.set(1.6,1.12,-3.2);world.add(lamp);
- mistPlane(0,1.5,-6,8,5,0xe8d6b4,.06);
+ for(const bz of[-5,-1,3]){const beam=roundedBox(18,.24,.24,.07,darkWood);beam.position.set(0,4.82,bz);world.add(beam);}
+ // 床榻：圆角盒 + 布料褶皱被褥 + 圆润枕
+ const bed=roundedBox(3.4,.5,5,.12,darkWood);bed.position.set(4,.3,-2.5);world.add(bed);
+ const quilt=roundedBox(3.2,.18,4.6,.075,
+  softMat(0xffffff,{map:tex("quiltCloth",()=>clothTexture("#93a098")),rough:.96}));
+ quilt.position.set(4,.62,-2.5);world.add(quilt);
+ for(const dz of[-1.3,1.3]){const pillow=new THREE.Mesh(new THREE.SphereGeometry(.5,18,12),
+   softMat(0xdcd6c4,{rough:.98,map:tex("pillowCloth",()=>clothTexture("#c6c0ae"))}));
+  pillow.scale.set(1,.38,.6);pillow.position.set(4,.78,-2.5+dz*1.4);world.add(pillow);}
+ // 床幔柱：圆润收口 + 顶珠
+ for(const dx of[-1.6,1.6]){const p=new THREE.Mesh(taperedStem(.045,.06,3.2,12),darkWood);
+  p.position.set(4+dx,.3,-4.8);world.add(p);
+  const bead=new THREE.Mesh(new THREE.SphereGeometry(.06,12,10),softMat(0xc9bda0,{rough:.65,metal:.1}));
+  bead.position.set(4+dx,3.5,-4.8);world.add(bead);}
+ // 案几：圆角桌面 + 圆润腿 + 牙板
+ const table=roundedBox(2.4,.14,1.3,.05,darkWood);table.position.set(0,.9,-3.2);world.add(table);
+ for(const dx of[-1,1])for(const dz of[-.5,.5]){const leg=new THREE.Mesh(taperedStem(.055,.072,.9,12),darkWood);
+  leg.position.set(dx,0,-3.2+dz);world.add(leg);}
+ const apron=roundedBox(2.2,.10,.04,.02,darkWood);apron.position.set(0,.79,-3.75);world.add(apron);
+ // 案上古风器物：青瓷香炉（旋转体 + 三足 + 镂空盖）
+ const censerMat=softMat(0xa9c3b6,{rough:.55,metal:.06});
+ const censer=new THREE.Group();
+ censer.add(new THREE.Mesh(new THREE.LatheGeometry([
+  new THREE.Vector2(.001,0),new THREE.Vector2(.16,0),new THREE.Vector2(.21,.06),new THREE.Vector2(.22,.16),
+  new THREE.Vector2(.18,.24),new THREE.Vector2(.20,.27),new THREE.Vector2(.001,.27)],24),censerMat));
+ for(let k=0;k<3;k++){const a=k/3*6.28;const foot=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),censerMat);
+  foot.scale.set(1,1.4,1);foot.position.set(Math.cos(a)*.14,-.025,Math.sin(a)*.14);censer.add(foot);}
+ const lid=new THREE.Mesh(new THREE.SphereGeometry(.20,18,12,0,6.28,0,Math.PI/2),censerMat);
+ lid.position.y=.27;censer.add(lid);
+ const lidKnob=new THREE.Mesh(new THREE.SphereGeometry(.033,10,8),softMat(0xc9bda0,{rough:.6,metal:.12}));
+ lidKnob.position.y=.47;censer.add(lidKnob);
+ censer.position.set(-.82,.99,-3.2);censer.scale.setScalar(.72);world.add(censer);
+ // 一卷闲书
+ const book=roundedBox(.52,.10,.82,.035,softMat(0xe8dfc8,{rough:.95}));book.position.set(.80,1.02,-3.2);world.add(book);
+ for(const s of[-1,1]){const cap=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.54,14),softMat(0x9a8064,{rough:.82}));
+  cap.rotation.z=Math.PI/2;cap.position.set(.80,1.02,-3.2+s*.42);world.add(cap);}
+ // 玉佩（主角）
+ const pendant=makePendant(.9);pendant.position.set(0,1.16,-3.2);world.add(pendant);
+ const grand=robeFigure(2.3,-4.4,{color:0x6d7b7e,trim:0xc4b79a,lapel:0xe6e2d6,elder:true,scale:1});grand.rotation.y=-.5;
+ // 案上灯：柔和暖光 + 小灯笼造型
+ const light=new THREE.PointLight(0xffdfae,.78,11);light.position.set(0,2.1,-3);world.add(light);
+ const lampMat=softMat(0xffe7bd,{rough:.9,emissive:0xf3c489,emissiveIntensity:.45});
+ const lamp=new THREE.Mesh(new THREE.SphereGeometry(.15,16,12),lampMat);lamp.scale.y=1.15;
+ lamp.position.set(1.55,1.22,-3.2);world.add(lamp);
+ for(const yy of[1.08,1.36]){const band=new THREE.Mesh(new THREE.TorusGeometry(.145,.012,6,18),softMat(0xa88c68,{rough:.8}));
+  band.rotation.x=Math.PI/2;band.position.set(1.55,yy,-3.2);world.add(band);}
+ const lampBase=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.06,16),softMat(0x8a7360,{rough:.86}));
+ lampBase.position.set(1.55,1.01,-3.2);world.add(lampBase);
+ mistPlane(0,1.5,-6,8,5,0xe8d6b4,.025);
  addInteract(pendant,"凝视玉佩",()=>{Sound.chime();toast("外婆把玉佩放进你的掌心。<br>「枕着它睡吧。」",4200);setTimeout(()=>go(sceneAct1),2200);},6);
  P.pos.set(0,1.65,2.4);P.yaw=0;P.pitch=-.08;
  setObjective("序章 · 暮春之夜");
@@ -715,17 +1037,18 @@ function scenePrologue(){
 }
 
 function bambooForest(){
- const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,map:bambooTexture()});
- const leafMat=new THREE.MeshStandardMaterial({color:0x3d6b57,side:THREE.DoubleSide,transparent:true,opacity:.82,roughness:1});
+ const mat=softMat(0xffffff,{map:tex("bamboo",bambooTexture),rough:.90});
  const clusterTex=tex("leaf",leafClusterTexture);
- const clusterMat=new THREE.MeshBasicMaterial({map:clusterTex,color:0xbcd8c2,transparent:true,opacity:.82,side:THREE.DoubleSide,depthWrite:false});
+ const clusterMat=new THREE.MeshBasicMaterial({map:clusterTex,color:0xbcd0bb,transparent:true,opacity:.76,side:THREE.DoubleSide,depthWrite:false});
  for(let i=0;i<46;i++){
    const a=(i/46)*6.28+Math.random()*.3,r=5.5+Math.random()*11;
    let x=Math.cos(a)*r,z=Math.sin(a)*r-3;
    if(Math.abs(x)<2.2&&z<3&&z>-11){x+=x>=0?3.2:-3.2;}
    const h=6+Math.random()*6;
-   const stalk=new THREE.Mesh(new THREE.CylinderGeometry(.05,.075,h,8),mat);stalk.position.set(x,h/2,z);stalk.rotation.z=(Math.random()-.5)*.07;stalk.castShadow=!isCoarse;world.add(stalk);
-   for(let k=1;k<7;k++){const node=new THREE.Mesh(new THREE.TorusGeometry(.09,.015,5,10),mat);node.rotation.x=Math.PI/2;node.position.set(x,k*h/7,z);world.add(node);}
+   const stalk=new THREE.Mesh(taperedStem(.05,.075,h,12),mat);
+   stalk.position.set(x,0,z);stalk.rotation.z=(Math.random()-.5)*.07;stalk.castShadow=!isCoarse;world.add(stalk);
+   for(let k=1;k<7;k++){const node=new THREE.Mesh(new THREE.TorusGeometry(.088,.012,6,14),mat);
+    node.rotation.x=Math.PI/2;node.position.set(x,k*h/7,z);world.add(node);}
    for(let k=0;k<3;k++){const cl=new THREE.Group();
      for(let f=0;f<2;f++){const leaf=new THREE.Mesh(new THREE.PlaneGeometry(1.05,1.05),clusterMat);leaf.rotation.y=f*Math.PI/2;cl.add(leaf);}
      cl.scale.setScalar(.85+Math.random()*.6);
@@ -734,40 +1057,50 @@ function bambooForest(){
  }
 }
 function sceneAct1(){
- palette(0x142733,0x4d7072,0x12212a);
- ground(0x243b3d);bambooForest();
- mountainBackdrop("86,124,128","52,88,92");
- celestialOrb(0xd6ebe8,5,-15,15,-42);
- cloudBank(5,6,28,0xa8ccc6,.2);
+ palette(0x7c928d,0xb8c6b8,0xa4b5a8,.013);atmosphere(0xf3e6c8,.035);
+ ground(0x8ba89a);bambooForest();
+ mountainBackdrop("150,172,166","120,148,140");
+ celestialOrb(0xf0e6cc,5,-15,15,-42);
+ cloudBank(5,6,28,0xd8dcd0,.12);
  grassField(42,18);
- lightShafts(0xbfe4dc,7);
- // 苔石点缀
- const mossMat=new THREE.MeshStandardMaterial({color:0x395a4f,roughness:1,flatShading:true});
+ lightShafts(0xf6dfae,5);
+ // 苔石点缀：圆润扰动石块 + 石材肌理
+ const stoneTex=tex("stone",()=>stoneTexture("#88988c","#5f6f64"));
+ const mossMat=softMat(0xffffff,{map:stoneTex,rough:.96});
  for(let i=0;i<20;i++){const r=.16+Math.random()*.3;
-   const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(r,0),mossMat);
+   const rock=new THREE.Mesh(smoothRock(r,i*1.7),mossMat);
    rock.position.set((Math.random()-.5)*20,.08,(Math.random()-.5)*22-2);
    rock.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);rock.scale.y=.5;world.add(rock);}
- // 青石小径、远处塔影、悬丝
- const stoneMat=new THREE.MeshStandardMaterial({color:0x394b45,roughness:1});
- for(let i=0;i<11;i++){const st=new THREE.Mesh(new THREE.BoxGeometry(.7+Math.random()*.4,.06,.42+Math.random()*.22),stoneMat);
+ // 青石小径（圆角石板）、远处塔影、悬丝
+ const stoneMat=softMat(0xffffff,{map:stoneTex,rough:.94});
+ for(let i=0;i<11;i++){const st=roundedBox(.7+Math.random()*.4,.06,.42+Math.random()*.22,.028,stoneMat);
   st.position.set((Math.random()-.5)*.5,.04,5-i*1.1);st.rotation.y=(Math.random()-.5)*.3;world.add(st);}
- const pagMat=new THREE.MeshStandardMaterial({color:0x1e3234,roughness:1,flatShading:true});
- for(let k=0;k<4;k++){const tier=new THREE.Mesh(new THREE.ConeGeometry(2-k*.36,.9,4),pagMat);tier.position.set(-11,.5+k*.85,-23);tier.rotation.y=Math.PI/4;world.add(tier);}
+ // 远塔：攒尖顶 + 逐层出檐 + 塔刹，替代生硬四棱锥
+ const pagMat=softMat(0x8f9c94,{rough:.94});
+ for(let k=0;k<4;k++){const w=2-k*.30;
+  const eave=new THREE.Mesh(new THREE.CylinderGeometry(w,w,.10,24),pagMat);
+  eave.position.set(-11,.42+k*.85,-23);world.add(eave);
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(w*.72,w*.78,.62,20),softMat(0x9aa89e,{rough:.96}));
+  body.position.set(-11,.78+k*.85,-23);world.add(body);}
+ const spire=new THREE.Mesh(new THREE.ConeGeometry(.55,.9,20),pagMat);
+ spire.position.set(-11,3.90,-23);world.add(spire);
+ const finial=new THREE.Mesh(new THREE.SphereGeometry(.10,12,10),softMat(0xc9bda0,{rough:.6,metal:.1}));
+ finial.position.set(-11,4.40,-23);world.add(finial);
  world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,8,-7),new THREE.Vector3(0,2.55,-7)]),new THREE.LineBasicMaterial({color:0xcfe4dc,transparent:true,opacity:.3})));
  // 飘落的竹叶与萤火
- const driftLeaf=new THREE.MeshStandardMaterial({color:0x4e7d68,side:THREE.DoubleSide,transparent:true,opacity:.8,roughness:1});
+ const driftLeaf=new THREE.MeshStandardMaterial({color:0x9ab79a,side:THREE.DoubleSide,transparent:true,opacity:.72,roughness:.96});
  for(let i=0;i<26;i++){const leaf=new THREE.Mesh(leafGeometry(),driftLeaf);leaf.scale.setScalar(.75+Math.random()*.4);
   leaf.position.set((Math.random()-.5)*18,1+Math.random()*6,(Math.random()-.5)*18);
   leaf.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);
   addDrifter(leaf,new THREE.Vector3(.1+Math.random()*.12,-.1-Math.random()*.12,0),(Math.random()-.5)*.5);}
- for(let i=0;i<20;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xbfe8c8,transparent:true,opacity:.45,blending:THREE.AdditiveBlending,depthWrite:false}));
+ for(let i=0;i<20;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xe8e6c4,transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false}));
   s.position.set((Math.random()-.5)*12,.8+Math.random()*3,(Math.random()-.5)*12-3);s.scale.setScalar(.12+Math.random()*.12);
   addDrifter(s,new THREE.Vector3((Math.random()-.5)*.08,.04+Math.random()*.07,0),.2);}
- for(let i=0;i<12;i++)mistPlane((Math.random()-.5)*20,1+Math.random()*4,(Math.random()-.5)*20,7,5,0x9fc8c4,.07);
- const coc=makeCocoon(0xb9cfca,0xa9bdc2);coc.position.set(0,2.1,-7);world.add(coc);S.cocoons.push(coc);
+ for(let i=0;i<8;i++)mistPlane((Math.random()-.5)*20,1+Math.random()*4,(Math.random()-.5)*20,7,5,0xd8ddd0,.025);
+ const coc=makeCocoon(0xc2cfc8,0xb3c4c6);coc.position.set(0,2.1,-7);world.add(coc);S.cocoons.push(coc);
  addInteract(coc,"调和 · 风 ＋ 晨露",()=>useOnCocoon(coc,["风","露"],()=>{
    Sound.chime();toast("茧壳如春雪般舒展消融，灰蝶第一次振翅。",4200);
-   spawnButterfly(new THREE.Vector3(0,2.2,-7),0x9fc8d8,{scale:1.3,mode:"up"});
+   spawnButterfly(new THREE.Vector3(0,2.2,-7),0xaec9d2,{scale:1.3,mode:"up"});
    for(let i=0;i<3;i++)setTimeout(()=>spawnButterfly(new THREE.Vector3((Math.random()-.5)*2,2+Math.random(),-7),PALETTE[i+2],{scale:.7,mode:"up"}),i*350);
    setTimeout(()=>go(sceneAct2),4200);
  }),6);
@@ -810,56 +1143,58 @@ function useOnCocoon(coc,needs,onSolve){
 }
 
 function sceneAct2(){
- palette(0x133435,0x5f8a80,0x112b28);
- ground(0x2b4b45);
- mountainBackdrop("104,148,138","62,104,96");
- celestialOrb(0xe4f0e2,5,15,15,-42);
- cloudBank(6,7,30,0xc8e4dc,.22);
+ palette(0x78968c,0xbbcabb,0xa8bcb0,.013);atmosphere(0xf5e8cc,.035);
+ ground(0x93b0a3);
+ mountainBackdrop("160,182,170","128,156,143");
+ celestialOrb(0xf0e8d2,5,15,15,-42);
+ cloudBank(6,7,30,0xdde4d6,.13);
  grassField(36,20);
  willowTree(-9,-1);willowTree(9,-7);willowTree(-10,-12);
  reeds(30,0xc9b07e);
- lightShafts(0xd6f0e4,6);
+ lightShafts(0xf6dfae,4);
  // 溪流
  S.waterTex=waterTexture();
- const stream=new THREE.Mesh(new THREE.PlaneGeometry(2.4,40,1,40),new THREE.MeshStandardMaterial({color:0x9ec9cf,map:S.waterTex,transparent:true,opacity:.8,roughness:.25,metalness:.15}));
+ const stream=new THREE.Mesh(new THREE.PlaneGeometry(2.4,40,1,40),
+  softMat(0x9cbfc4,{map:S.waterTex,rough:.48,metal:.03,opacity:.90}));
  stream.rotation.x=-Math.PI/2;stream.position.set(0,.06,-2);world.add(stream);
- const ice=new THREE.Mesh(new THREE.PlaneGeometry(2.38,16,1,20),new THREE.MeshStandardMaterial({color:0xbfe0e4,transparent:true,opacity:.34,roughness:.12,metalness:.25}));
- ice.material.emissive=new THREE.Color(0x7fb8c4);ice.material.emissiveIntensity=.18;
+ const ice=new THREE.Mesh(new THREE.PlaneGeometry(2.38,16,1,20),
+  softMat(0xc8e0e0,{rough:.42,metal:.03,opacity:.30,emissive:0x7fb8c4,emissiveIntensity:.12}));
  ice.rotation.x=-Math.PI/2;ice.position.set(0,.14,-6);world.add(ice);
- // 近景圆丘与水墨远山相映
- const hillMat=new THREE.MeshStandardMaterial({color:0x285049,roughness:1,flatShading:true});
- for(let i=0;i<9;i++){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(2+Math.random()*2.2,1),hillMat);
-   m.position.set((Math.random()-.5)*36,-.5,(Math.random()-.5)*18-14);m.scale.y=.42+Math.random()*.2;world.add(m);}
+ // 近景圆丘：圆润球体起伏 + 石材肌理，与水墨远山相映
+ const hillMat=softMat(0xffffff,{map:tex("hillStone",()=>stoneTexture("#849c8c","#607566")),rough:.96});
+ for(let i=0;i<9;i++){const r=2+Math.random()*2.2;
+  const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,16),hillMat);
+  m.position.set((Math.random()-.5)*36,-.5,(Math.random()-.5)*18-14);m.scale.y=.42+Math.random()*.2;world.add(m);}
  // 落花与野花
  for(let i=0;i<18;i++){const side=Math.random()<.5?-1:1;const f=makeFragment("花");f.scale.setScalar(.22+Math.random()*.14);
    const g=f.children[f.children.length-1];if(g&&g.material)g.material.opacity=.14;
    f.position.set(side*(2+Math.random()*7),.35+Math.random()*.4,(Math.random()-.5)*24);world.add(f);}
  // 锦鲤、荷叶与随水漂流的落花
- const koiColors=[0xd98f6a,0xe8d9c8,0xc36f5d,0xe0b27e];
+ const koiColors=[0xc4a08a,0xe2d9c8,0xc09a8e,0xd3b998];
  for(let i=0;i<6;i++){const koi=makeKoi(koiColors[i%koiColors.length]);
   koi.position.set((Math.random()-.5)*1.2,.2,-10+Math.random()*16);koi.rotation.y=(Math.random()-.5)*.4;world.add(koi);
   S.orbiters.push({mesh:koi,type:"koi",phase:Math.random()*6.28,speed:.25+Math.random()*.3,z0:koi.position.z});}
  for(let i=0;i<10;i++){const lotus=makeLotus(.55+Math.random()*.45);
   const f=lotus.children[1],g=f&&f.children[f.children.length-1];if(g&&g.material)g.material.opacity=.18;
   lotus.position.set((Math.random()<.5?-1:1)*(1.5+Math.random()*3),.1,-12+Math.random()*22);world.add(lotus);}
- const petalMat=new THREE.MeshBasicMaterial({color:0xe9b9c1,side:THREE.DoubleSide,transparent:true,opacity:.8});
+ const petalMat=new THREE.MeshStandardMaterial({color:0xd9bcc0,side:THREE.DoubleSide,transparent:true,opacity:.78,roughness:.94});
  for(let i=0;i<26;i++){const petal=new THREE.Mesh(new THREE.PlaneGeometry(.13,.09),petalMat);
   petal.position.set((Math.random()-.5)*20,.8+Math.random()*3,(Math.random()-.5)*24);
   petal.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);
   addDrifter(petal,new THREE.Vector3(.08+Math.random()*.1,-.07-Math.random()*.08,0),(Math.random()-.5)*.6);}
- for(let i=0;i<5;i++){rippleRing(new THREE.Vector3((Math.random()-.5)*1.4,.17,-11+Math.random()*20),0xbfe4ec);S.ripples[S.ripples.length-1].t=Math.random()*2;}
- for(let i=0;i<12;i++)mistPlane((Math.random()-.5)*22,1.2+Math.random()*2,(Math.random()-.5)*22,8,4,0xc8e4dc,.08);
- const c1=makeCocoon(0xe3b6bd,0xe9c9cd);c1.position.set(-5,1.7,-6);world.add(c1);
- const c2=makeCocoon(0xa8cdd8,0x9cc8d8);c2.position.set(0,1.5,-9);world.add(c2);
- const c3=makeCocoon(0xd9cda0,0xd9c48a);c3.position.set(5,1.7,-5);world.add(c3);
+ for(let i=0;i<5;i++){rippleRing(new THREE.Vector3((Math.random()-.5)*1.4,.17,-11+Math.random()*20),0xd2e0dc);S.ripples[S.ripples.length-1].t=Math.random()*2;}
+ for(let i=0;i<8;i++)mistPlane((Math.random()-.5)*22,1.2+Math.random()*2,(Math.random()-.5)*22,8,4,0xe0e6d8,.026);
+ const c1=makeCocoon(0xd9c2c2,0xdccaca);c1.position.set(-5,1.7,-6);world.add(c1);
+ const c2=makeCocoon(0xbfd2d4,0xb6cdd4);c2.position.set(0,1.5,-9);world.add(c2);
+ const c3=makeCocoon(0xd2c9ac,0xcfc19c);c3.position.set(5,1.7,-5);world.add(c3);
  S.cocoons=[c1,c2,c3];
- addInteract(c1,"调和 · 光 ＋ 花",()=>useOnCocoon(c1,["光","花"],()=>{spawnButterfly(new THREE.Vector3(-5,2,-6),0xe9c9cd,{scale:1.2,mode:"up"});doneCocoon();}),6);
+ addInteract(c1,"调和 · 光 ＋ 花",()=>useOnCocoon(c1,["光","花"],()=>{spawnButterfly(new THREE.Vector3(-5,2,-6),0xdcc8c8,{scale:1.2,mode:"up"});doneCocoon();}),6);
  addInteract(c2,"调和 · 风 ＋ 流水",()=>useOnCocoon(c2,["风","流水"],()=>{
-   spawnButterfly(new THREE.Vector3(0,2,-9),0x9cc8d8,{scale:1.2,mode:"up"});
+   spawnButterfly(new THREE.Vector3(0,2,-9),0xb6cdd4,{scale:1.2,mode:"up"});
    burst(new THREE.Vector3(0,.3,-6),0xbfe4ec,60);
    const t0=performance.now();const meltIce=()=>{const k=Math.min((performance.now()-t0)/2200,1);ice.material.opacity=.34*(1-k);ice.position.y=.14+k*.2;if(k<1)requestAnimationFrame(meltIce);else world.remove(ice);};meltIce();
    doneCocoon();}),6);
- addInteract(c3,"调和 · 晨露 ＋ 光",()=>useOnCocoon(c3,["露","光"],()=>{spawnButterfly(new THREE.Vector3(5,2,-5),0xd9c48a,{scale:1.2,mode:"up"});burst(new THREE.Vector3(5,1.8,-5),0xf0e0aa,40);doneCocoon();}),6);
+ addInteract(c3,"调和 · 晨露 ＋ 光",()=>useOnCocoon(c3,["露","光"],()=>{spawnButterfly(new THREE.Vector3(5,2,-5),0xcfc19c,{scale:1.2,mode:"up"});burst(new THREE.Vector3(5,1.8,-5),0xf0e0aa,40);doneCocoon();}),6);
  placeFragment("光",-7,1.5,-2);placeFragment("花",-3,1.2,-9);placeFragment("风",7,1.5,-3);placeFragment("流水",3,1.2,-11);placeFragment("露",-6,1.4,-11);
  function doneCocoon(){S.cocoonDone++;if(S.cocoonDone>=3){
    for(let i=0;i<34;i++)setTimeout(()=>spawnButterfly(new THREE.Vector3((Math.random()-.5)*20,1+Math.random()*4,(Math.random()-.5)*20),PALETTE[i%PALETTE.length],{scale:.4+Math.random()*.3,mode:"wander"}),i*100);
@@ -871,32 +1206,36 @@ function sceneAct2(){
  toast("溪水凝成冰带，落花停在半空。",3600);
 }
 
-const PALETTE=[0x7fb5c9,0xd98f9e,0xe0b45f,0x8aa7d4,0xc78fbf,0x8fc39a,0xe29a72,0x9fb8d8,0xd6b07a,0xb79ad6];
+const PALETTE=[0x9ab9c0,0xc9a2a6,0xcbb78a,0xa3b2c8,0xbca4ba,0xa6c1a8,0xc9a68e,0xaab8c8,0xc9b694,0xb2a6c2];
 function sceneAct3(){
- palette(0x18213c,0x62729d,0x171f33);
- celestialOrb(0xd8dcf5,5,14,16,-44);
- cloudBank(9,-.6,42,0xa9b8e0,.24);
- cloudBank(6,4,52,0x8f9fd0,.14);
- const plat=new THREE.Mesh(new THREE.CylinderGeometry(7,7.4,.5,48),new THREE.MeshStandardMaterial({color:0x3d4659,roughness:.85,flatShading:true}));
+ palette(0x80859a,0xb6b4be,0xa4a2b0,.013);atmosphere(0xf0e4cf,.032);
+ celestialOrb(0xe8e2d8,5,14,16,-44);
+ cloudBank(9,-.6,42,0xcbccd8,.14);
+ cloudBank(6,4,52,0xbcc0d2,.09);
+ const plat=new THREE.Mesh(new THREE.CylinderGeometry(7,7.4,.5,64),
+  softMat(0xdad8d2,{map:tex("platStone",()=>stoneTexture("#828895","#636a78")),rough:.90}));
  plat.position.y=-.25;world.add(plat);
- const ring=new THREE.Mesh(new THREE.TorusGeometry(6.7,.05,8,64),new THREE.MeshBasicMaterial({color:0xc9d8e8}));
+ // 台面回纹雕饰，圆润细环
+ for(let i=0;i<3;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(6.25-i*.62,.016,6,72),softMat(0xb9b5ad,{rough:.82}));
+  r.rotation.x=Math.PI/2;r.position.y=.012+i*.002;world.add(r);}
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(6.7,.04,8,72),softMat(0xc2c6d4,{rough:.78}));
  ring.rotation.x=Math.PI/2;ring.position.y=.02;world.add(ring);
- starField(190,0xc7d2f0);
- for(let i=0;i<20;i++)mistPlane((Math.random()-.5)*30,Math.random()*7,(Math.random()-.5)*30,10,6,0xa9b8e0,.07);
+ starField(190,0xdcd8e0);
+ for(let i=0;i<12;i++)mistPlane((Math.random()-.5)*30,Math.random()*7,(Math.random()-.5)*30,10,6,0xcdcad8,.024);
  // 浮空碎石与环绕心茧的光环
- for(let i=0;i<14;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.18+Math.random()*.3,0),new THREE.MeshStandardMaterial({color:0x39445b,roughness:1,flatShading:true}));
+ for(let i=0;i<14;i++){const rock=new THREE.Mesh(smoothRock(.18+Math.random()*.3,i*2.3),softMat(0x8c90a2,{rough:.94}));
   let rx=(Math.random()-.5)*18;if(Math.abs(rx)<5)rx+=rx>=0?6:-6;
   rock.position.set(rx,-1+Math.random()*2.3,-10-Math.random()*16);rock.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);world.add(rock);
   S.drifters.push({mesh:rock,v:new THREE.Vector3(0,.01+Math.random()*.018,0),spin:(Math.random()-.5)*.15,t:0});}
- for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(3.1+i*.7,.015,6,64),new THREE.MeshBasicMaterial({color:[0xbcd0f0,0xe2c8d6,0xd9c48a][i],transparent:true,opacity:.24,depthWrite:false}));
+ for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(3.1+i*.7,.015,6,64),new THREE.MeshBasicMaterial({color:[0xc9cfda,0xd9c7cd,0xd2c5a4][i],transparent:true,opacity:.24,depthWrite:false}));
   ring.position.set(0,2.6,-5);ring.rotation.x=Math.PI/2+(i-1)*.22;world.add(ring);
   S.orbiters.push({mesh:ring,type:"ring",speed:(i%2?-.18:.14)});}
- const heart=new THREE.Mesh(new THREE.SphereGeometry(2.6,28,20),new THREE.MeshStandardMaterial({color:0xcdb8d8,emissive:0x8a74a8,emissiveIntensity:.25,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false}));
+ const heart=new THREE.Mesh(new THREE.SphereGeometry(2.6,32,24),new THREE.MeshStandardMaterial({color:0xc4bccd,emissive:0x8a7fa0,emissiveIntensity:.12,roughness:.9,transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false}));
  heart.position.set(0,2.6,-5);world.add(heart);
- const human=robeFigure(-1.6,-5,{color:0x54637a,trim:0xcbb98e,lapel:0xd9e2e6,scale:1.12});human.rotation.y=.5;
+ const human=robeFigure(-1.6,-5,{color:0x6e7d89,trim:0xc4b79a,lapel:0xe3e5df,scale:1.12});human.rotation.y=.5;
  const humanHit=addInteract(human,"邀请沉静的自己",()=>{
    if(S.invitations.human)return;S.invitations.human=true;Sound.soft();toast("你向那个恪守规矩的自己，伸出手。");invite(human,new THREE.Vector3(0,0,-5));checkMerge();},6);
- const bf=makeButterfly(0xd7a7ae,1.5);bf.position.set(1.7,2,-5);world.add(bf);
+ const bf=makeButterfly(0xc9aeb0,1.5);bf.position.set(1.7,2,-5);world.add(bf);
  S.butterflies.push(bf);
  addInteract(bf,"邀请自由的自己",()=>{
    if(S.invitations.butterfly)return;S.invitations.butterfly=true;Sound.soft();toast("你向那只无拘无束的蝶，伸出手。");invite(bf,new THREE.Vector3(0,2.1,-5));checkMerge();},6);
@@ -908,7 +1247,7 @@ function sceneAct3(){
  function invite(obj,target){invites.push({obj,target,t:0});}
  function checkMerge(){if(S.invitations.human&&S.invitations.butterfly&&!S.ended){
    S.ended=true;setTimeout(()=>{
-     Sound.chime();burst(new THREE.Vector3(0,2.4,-5),0xe6d4e0,90);
+     Sound.chime();burst(new THREE.Vector3(0,2.4,-5),0xded4d6,90);
      const t0=performance.now();const fade=()=>{const k=Math.min((performance.now()-t0)/1800,1);heart.material.opacity=.18*(1-k);heart.scale.setScalar(1+k*.4);if(k<1)requestAnimationFrame(fade);else world.remove(heart);};fade();
      S.butterflies.forEach(b=>{b.userData.mode="gather";b.userData.speed=.55+Math.random()*.3;});
      toast("蝶群收拢成微光，重新化作一枚温润的玉佩。<br>身为「人」与化而为「蝶」，都同样真实。",5600);
@@ -928,20 +1267,29 @@ function sceneAct3(){
 
 function sceneEnding(){
  document.body.classList.add("light");
- palette(0xd9bb95,0xe8d9bd,0xdcc9a8);
- ground(0xd9cdb8);
- mountainBackdrop("206,190,164","176,158,134");
+ palette(0xc6b79a,0xded2ba,0xccc0a8,.010);atmosphere(0xfff0d4,.032);
+ ground(0xd8ccb6);
+ mountainBackdrop("206,196,176","180,170,150");
  celestialOrb(0xffe9c4,5,16,15,-42);
- cloudBank(6,7,30,0xffe9c8,.18);
+ cloudBank(6,7,30,0xffe9c8,.11);
  grassField(26,18,0xe8dcc0);
- const ped=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.1,.7,16),new THREE.MeshStandardMaterial({color:0xb9a98f,roughness:.9}));
- ped.position.set(0,.35,-3);world.add(ped);
+ // 雕纹石座：旋转体 + 束腰 + 上下回纹环
+ const ped=new THREE.Mesh(new THREE.LatheGeometry([
+  new THREE.Vector2(.001,0),new THREE.Vector2(1.05,0),new THREE.Vector2(1.10,.08),new THREE.Vector2(.96,.16),
+  new THREE.Vector2(.90,.28),new THREE.Vector2(.92,.52),new THREE.Vector2(1.00,.60),
+  new THREE.Vector2(1.00,.68),new THREE.Vector2(.001,.68)],36),
+  softMat(0xd8cfbc,{map:tex("pedStone",()=>stoneTexture("#b0a58e","#8a7e68")),rough:.92}));
+ ped.position.set(0,0,-3);world.add(ped);
+ for(const yy of[.10,.58]){const band=new THREE.Mesh(new THREE.TorusGeometry(1.00,.017,6,36),softMat(0xc9bda0,{rough:.78}));
+  band.rotation.x=Math.PI/2;band.position.set(0,yy,-3);world.add(band);}
+ const base=new THREE.Mesh(new THREE.TorusGeometry(1.06,.022,6,36),softMat(0xbcae95,{rough:.84}));
+ base.rotation.x=Math.PI/2;base.position.set(0,.03,-3);world.add(base);
  const pen=makePendant(1.5,0,true);pen.position.set(0,1.7,-3);world.add(pen);
- const sun=new THREE.PointLight(0xffd9a0,1.1,20);sun.position.set(4,6,-6);world.add(sun);
+ const sun=new THREE.PointLight(0xffe6bd,.62,22);sun.position.set(4,6,-6);world.add(sun);
  for(let i=0;i<26;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xffe6b8,transparent:true,opacity:.45,blending:THREE.AdditiveBlending,depthWrite:false}));
   s.position.set((Math.random()-.5)*14,.5+Math.random()*5,(Math.random()-.5)*12-2);s.scale.setScalar(.1+Math.random()*.14);
   addDrifter(s,new THREE.Vector3((Math.random()-.5)*.05,.03+Math.random()*.05,0),.1);}
- mistPlane(0,2,-8,12,6,0xffe9bd,.06);
+ mistPlane(0,2,-8,12,6,0xffe9bd,.030);
  addInteract(pen,"展开留白画卷",()=>{Sound.chime();toast("晨光落在枕边的玉佩上。",2600);setTimeout(()=>go(sceneGallery),1800);},6);
  P.pos.set(0,1.65,3);P.yaw=0;P.pitch=0;
  setObjective("终章 · 梦醒，轻触玉佩");
@@ -951,11 +1299,11 @@ function sceneEnding(){
 function sceneGallery(){
  S.galleryActive=true;
  document.body.classList.add("light");
- palette(0xa8a392,0xded8c6,0xd2cbba);
- ground(0xcac3b2);
- mountainBackdrop("198,190,172","168,160,146");
+ palette(0xaea892,0xd8d0bc,0xc6bfac,.009);atmosphere(0xfff2dc,.030);
+ ground(0xd2cbb8);
+ mountainBackdrop("206,198,180","182,174,158");
  celestialOrb(0xfff4dc,8,16,14,-42);
- cloudBank(5,7,28,0xf2ead6,.16);
+ cloudBank(5,7,28,0xf2ead6,.10);
  const paper=new THREE.Mesh(new THREE.PlaneGeometry(9,5.6),new THREE.MeshBasicMaterial({map:paperTexture(),side:THREE.DoubleSide}));
  paper.position.set(0,2.4,-6);world.add(paper);scrollRods([-.4,5.2]);
  for(let i=0;i<24;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xfff4d8,transparent:true,opacity:.4,blending:THREE.AdditiveBlending,depthWrite:false}));
