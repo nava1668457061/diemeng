@@ -186,7 +186,7 @@ const objectiveEl=$("#objective"),promptEl=$("#prompt"),toastEl=$("#toast"),
 
 /* =================== 渲染器 / 场景 / 相机 =================== */
 const scene=new THREE.Scene();
-scene.fog=new THREE.FogExp2(0xcdd8d0,0.008);
+scene.fog=new THREE.FogExp2(0xb9ccc4,0.0038);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.1,220);
 function fitView(){
  const a=innerWidth/innerHeight;
@@ -208,7 +208,7 @@ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 document.body.insertBefore(renderer.domElement,document.body.firstChild);
 
 /* 天空渐变 */
-const skyU={top:{value:new THREE.Color(0xaebac0)},bottom:{value:new THREE.Color(0xe6ddcd)},off:{value:18},exp:{value:.85}};
+const skyU={top:{value:new THREE.Color(0x8fa6ac)},bottom:{value:new THREE.Color(0xe2d7c2)},off:{value:18},exp:{value:.85}};
 const sky=new THREE.Mesh(new THREE.SphereGeometry(150,32,18),new THREE.ShaderMaterial({
   side:THREE.BackSide,depthWrite:false,uniforms:skyU,
   vertexShader:"varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
@@ -237,8 +237,8 @@ const PostFX=(()=>{
   fragmentShader:"varying vec2 vU;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,vU);}"});
  const comp=new THREE.ShaderMaterial({uniforms:{
    tScene:{value:null},tB0:{value:null},tB1:{value:null},tB2:{value:null},
-   bloom:{value:.17},expo:{value:1.01},time:{value:0},vig:{value:.055},grain:{value:.003},aber:{value:.00015},
-   soft:{value:.012},lift:{value:.002},sat:{value:1.10},contrast:{value:1.20}
+   bloom:{value:.11},expo:{value:.99},time:{value:0},vig:{value:.075},grain:{value:.002},aber:{value:.0001},
+   soft:{value:.004},lift:{value:0},sat:{value:1.18},contrast:{value:1.32}
   },vertexShader:V,fragmentShader:`varying vec2 vU;
    uniform sampler2D tScene,tB0,tB1,tB2;
    uniform float bloom,expo,time,vig,grain,aber,soft,lift,sat,contrast;
@@ -301,10 +301,10 @@ addEventListener("resize",fitView);
    + 淡金色侧逆主光（丁达尔方向）+ 极弱冷调正面补光
    目标：低对比、朦胧弥散、高光不刺眼、温润清雅 */
 const LIGHT={sky:0xf4ede1,ground:0xb6c0b6,gold:0xf6dda9,mist:0xdfeae2};
-const ambient=new THREE.AmbientLight(0xf7f2e8,0.46);scene.add(ambient);
-const hemi=new THREE.HemisphereLight(LIGHT.sky,LIGHT.ground,0.80);scene.add(hemi);
+const ambient=new THREE.AmbientLight(0xf7f2e8,0.28);scene.add(ambient);
+const hemi=new THREE.HemisphereLight(LIGHT.sky,LIGHT.ground,0.50);scene.add(hemi);
 // 主光：淡金色侧逆，从右后上方斜射；强度低、阴影极软极淡
-const moon=new THREE.DirectionalLight(LIGHT.gold,0.60);moon.position.set(10,13,-15);
+const moon=new THREE.DirectionalLight(LIGHT.gold,1.05);moon.position.set(10,13,-15);
 moon.castShadow=!isCoarse;
 moon.shadow.mapSize.set(512,512);            // 低分辨率阴影贴图 → 边缘更柔
 moon.shadow.camera.left=-24;moon.shadow.camera.right=24;moon.shadow.camera.top=24;moon.shadow.camera.bottom=-24;
@@ -312,8 +312,8 @@ moon.shadow.camera.near=1;moon.shadow.camera.far=60;
 moon.shadow.bias=-.002;moon.shadow.normalBias=.035;moon.shadow.radius=8;
 scene.add(moon);scene.add(moon.target);
 // 侧逆光晕（无阴影，纯氛围弥散）与柔和正面补光
-const rim=new THREE.PointLight(LIGHT.gold,0.32,36);rim.position.set(-7,6,-13);scene.add(rim);
-const fill=new THREE.DirectionalLight(LIGHT.mist,0.20);fill.position.set(-9,5,11);scene.add(fill);
+const rim=new THREE.PointLight(LIGHT.gold,0.26,36);rim.position.set(-7,6,-13);scene.add(rim);
+const fill=new THREE.DirectionalLight(LIGHT.mist,0.10);fill.position.set(-9,5,11);scene.add(fill);
 function palette(top,bottom,fog,density){
   skyU.top.value.setHex(top);skyU.bottom.value.setHex(bottom);
   scene.fog.color.setHex(fog);scene.fog.density=density===undefined?.009:density;
@@ -1101,9 +1101,9 @@ function reeds(count,color){
 
 /* =================== 场景构建 =================== */
 function scenePrologue(){
- palette(0x8b9098,0xccc2ae,0xc4bcae,.004);atmosphere(0xf6e6c8,.016);
+ palette(0x8b9098,0xcfc4ae,0xc4bcae,.0024);atmosphere(0xf6e6c8,.009);
  // 室内卧房：细腻木纹地板
- scene.fog.density=.006;
+ scene.fog.density=.0035;
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),
   softMat(0xffffff,{map:tex("floorWood",()=>woodTexture("#8c7458","#5a4836")),rough:.90}));
  floor.rotation.x=-Math.PI/2;floor.receiveShadow=!isCoarse;world.add(floor);
@@ -1206,8 +1206,8 @@ function bambooForest(){
  }
 }
 function sceneAct1(){
- palette(0x8ba79c,0xc2d2c4,0xb6c8bc,.004);atmosphere(0xf3e6c8,.014);
- ground(0x8ba89a);bambooForest();
+ palette(0x7c9e90,0xb7ccc0,0xa8beb4,.0022);atmosphere(0xf3e6c8,.008);
+ ground(0x6e907d);bambooForest();
  mountainBackdrop("150,172,166","120,148,140");
  celestialOrb(0xf0e6cc,5,-15,15,-42);
  cloudBank(5,6,28,0xd8dcd0,.12);
@@ -1292,8 +1292,8 @@ function useOnCocoon(coc,needs,onSolve){
 }
 
 function sceneAct2(){
- palette(0x8ba79c,0xc2d2c4,0xb6c8bc,.004);atmosphere(0xf5e8cc,.014);
- ground(0x93b0a3);
+ palette(0x7c9e90,0xb7ccc0,0xa8beb4,.0022);atmosphere(0xf5e8cc,.008);
+ ground(0x779586);
  mountainBackdrop("160,182,170","128,156,143");
  celestialOrb(0xf0e8d2,5,15,15,-42);
  cloudBank(6,7,30,0xdde4d6,.13);
@@ -1358,7 +1358,7 @@ function sceneAct2(){
 
 const PALETTE=[0x9ab9c0,0xc9a2a6,0xcbb78a,0xa3b2c8,0xbca4ba,0xa6c1a8,0xc9a68e,0xaab8c8,0xc9b694,0xb2a6c2];
 function sceneAct3(){
- palette(0x9297a8,0xc4c2cc,0xb4b2c0,.004);atmosphere(0xf0e4cf,.014);
+ palette(0x868ba0,0xb9b7c4,0xa9a7b6,.0022);atmosphere(0xf0e4cf,.008);
  celestialOrb(0xe8e2d8,5,14,16,-44);
  cloudBank(9,-.6,42,0xcbccd8,.14);
  cloudBank(6,4,52,0xbcc0d2,.09);
@@ -1417,7 +1417,7 @@ function sceneAct3(){
 
 function sceneEnding(){
  document.body.classList.add("light");
- palette(0xc6b79a,0xded2ba,0xccc0a8,.005);atmosphere(0xfff0d4,.026);
+ palette(0xc6b79a,0xded2ba,0xccc0a8,.003);atmosphere(0xfff0d4,.014);
  ground(0xd8ccb6);
  mountainBackdrop("206,196,176","180,170,150");
  celestialOrb(0xffe9c4,5,16,15,-42);
@@ -1448,7 +1448,7 @@ function sceneEnding(){
 function sceneGallery(){
  S.galleryActive=true;
  document.body.classList.add("light");
- palette(0xaea892,0xd8d0bc,0xc6bfac,.005);atmosphere(0xfff2dc,.024);
+ palette(0xaea892,0xd8d0bc,0xc6bfac,.003);atmosphere(0xfff2dc,.013);
  ground(0xd2cbb8);
  mountainBackdrop("206,198,180","182,174,158");
  celestialOrb(0xfff4dc,8,16,14,-42);
