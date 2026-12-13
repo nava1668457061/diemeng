@@ -186,7 +186,7 @@ const objectiveEl=$("#objective"),promptEl=$("#prompt"),toastEl=$("#toast"),
 
 /* =================== 渲染器 / 场景 / 相机 =================== */
 const scene=new THREE.Scene();
-scene.fog=new THREE.FogExp2(0xb9ccc4,0.0038);
+scene.fog=new THREE.FogExp2(0xb9ccc4,0.0020);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.1,220);
 function fitView(){
  const a=innerWidth/innerHeight;
@@ -208,7 +208,7 @@ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 document.body.insertBefore(renderer.domElement,document.body.firstChild);
 
 /* 天空渐变 */
-const skyU={top:{value:new THREE.Color(0x8fa6ac)},bottom:{value:new THREE.Color(0xe2d7c2)},off:{value:18},exp:{value:.85}};
+const skyU={top:{value:new THREE.Color(0x7f98a0)},bottom:{value:new THREE.Color(0xc3c9b8)},off:{value:18},exp:{value:.85}};
 const sky=new THREE.Mesh(new THREE.SphereGeometry(150,32,18),new THREE.ShaderMaterial({
   side:THREE.BackSide,depthWrite:false,uniforms:skyU,
   vertexShader:"varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
@@ -237,7 +237,7 @@ const PostFX=(()=>{
   fragmentShader:"varying vec2 vU;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,vU);}"});
  const comp=new THREE.ShaderMaterial({uniforms:{
    tScene:{value:null},tB0:{value:null},tB1:{value:null},tB2:{value:null},
-   bloom:{value:.11},expo:{value:.99},time:{value:0},vig:{value:.075},grain:{value:.002},aber:{value:.0001},
+   bloom:{value:.07},expo:{value:1.0},time:{value:0},vig:{value:.075},grain:{value:.002},aber:{value:.0001},
    soft:{value:.004},lift:{value:0},sat:{value:1.18},contrast:{value:1.32}
   },vertexShader:V,fragmentShader:`varying vec2 vU;
    uniform sampler2D tScene,tB0,tB1,tB2;
@@ -323,9 +323,9 @@ function atmosphere(color,op){
   const t=tex("airGlow",()=>{
     const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");
     const g=x.createRadialGradient(128,128,8,128,128,128);
-    g.addColorStop(0,"rgba(255,255,255,.55)");g.addColorStop(.45,"rgba(255,255,255,.22)");g.addColorStop(1,"rgba(255,255,255,0)");
+    g.addColorStop(0,"rgba(255,255,255,.20)");g.addColorStop(.45,"rgba(255,255,255,.07)");g.addColorStop(1,"rgba(255,255,255,0)");
     x.fillStyle=g;x.fillRect(0,0,256,256);return new THREE.CanvasTexture(c);});
-  for(let i=0;i<3;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,color:color||0xf6e8cc,transparent:true,opacity:op||.035,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
+  for(let i=0;i<3;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,color:color||0xf6e8cc,transparent:true,opacity:(op||.035)*.35,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
     s.position.set((Math.random()-.5)*26,2+Math.random()*5,-16-Math.random()*18);
     s.scale.set(14+Math.random()*10,8+Math.random()*5,1);world.add(s);}
 }
@@ -893,7 +893,7 @@ function ground(color,size,rough){
  m.receiveShadow=!isCoarse;world.add(m);return m;
 }
 function mistPlane(x,y,z,w,h,color,op){
- const s=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color,transparent:true,opacity:op||.12,blending:THREE.AdditiveBlending,depthWrite:false}));
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color,transparent:true,opacity:(op||.12)*.35,blending:THREE.AdditiveBlending,depthWrite:false}));
  s.position.set(x,y,z);s.scale.set(w,h,1);world.add(s);return s;
 }
 function waterTexture(){const c=document.createElement("canvas");c.width=128;c.height=256;const x=c.getContext("2d");
@@ -1058,7 +1058,7 @@ function lightShafts(color,count){
  // 金色侧逆光统一自右后方斜射，宽而淡，形成朦胧弥散的丁达尔空气层
  const gold=color||0xf6dfae;
  for(let i=0;i<count;i++){
-   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,color:gold,transparent:true,opacity:.032+Math.random()*.022,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));
+   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,color:gold,transparent:true,opacity:.014+Math.random()*.010,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));
    m.scale.x=2.2+Math.random()*2.6;m.position.set((Math.random()-.5)*26,8,-7-Math.random()*16);
    m.rotation.z=.14+Math.random()*.10;m.rotation.y=(Math.random()-.5)*.18;world.add(m);}
 }
@@ -1101,9 +1101,9 @@ function reeds(count,color){
 
 /* =================== 场景构建 =================== */
 function scenePrologue(){
- palette(0x8b9098,0xcfc4ae,0xc4bcae,.0024);atmosphere(0xf6e6c8,.009);
+ palette(0x8b9098,0xcfc4ae,0xc4bcae,.0016);atmosphere(0xf6e6c8,.004);
  // 室内卧房：细腻木纹地板
- scene.fog.density=.0035;
+ scene.fog.density=.0020;
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),
   softMat(0xffffff,{map:tex("floorWood",()=>woodTexture("#8c7458","#5a4836")),rough:.90}));
  floor.rotation.x=-Math.PI/2;floor.receiveShadow=!isCoarse;world.add(floor);
@@ -1206,7 +1206,7 @@ function bambooForest(){
  }
 }
 function sceneAct1(){
- palette(0x7c9e90,0xb7ccc0,0xa8beb4,.0022);atmosphere(0xf3e6c8,.008);
+ palette(0x7c9e90,0xb7ccc0,0xa8beb4,.0014);atmosphere(0xf3e6c8,.0035);
  ground(0x6e907d);bambooForest();
  mountainBackdrop("150,172,166","120,148,140");
  celestialOrb(0xf0e6cc,5,-15,15,-42);
@@ -1292,7 +1292,7 @@ function useOnCocoon(coc,needs,onSolve){
 }
 
 function sceneAct2(){
- palette(0x7c9e90,0xb7ccc0,0xa8beb4,.0022);atmosphere(0xf5e8cc,.008);
+ palette(0x7c9e90,0xb7ccc0,0xa8beb4,.0014);atmosphere(0xf5e8cc,.0035);
  ground(0x779586);
  mountainBackdrop("160,182,170","128,156,143");
  celestialOrb(0xf0e8d2,5,15,15,-42);
@@ -1358,7 +1358,7 @@ function sceneAct2(){
 
 const PALETTE=[0x9ab9c0,0xc9a2a6,0xcbb78a,0xa3b2c8,0xbca4ba,0xa6c1a8,0xc9a68e,0xaab8c8,0xc9b694,0xb2a6c2];
 function sceneAct3(){
- palette(0x868ba0,0xb9b7c4,0xa9a7b6,.0022);atmosphere(0xf0e4cf,.008);
+ palette(0x868ba0,0xb9b7c4,0xa9a7b6,.0014);atmosphere(0xf0e4cf,.0035);
  celestialOrb(0xe8e2d8,5,14,16,-44);
  cloudBank(9,-.6,42,0xcbccd8,.14);
  cloudBank(6,4,52,0xbcc0d2,.09);
@@ -1417,7 +1417,7 @@ function sceneAct3(){
 
 function sceneEnding(){
  document.body.classList.add("light");
- palette(0xc6b79a,0xded2ba,0xccc0a8,.003);atmosphere(0xfff0d4,.014);
+ palette(0xc6b79a,0xded2ba,0xccc0a8,.0018);atmosphere(0xfff0d4,.006);
  ground(0xd8ccb6);
  mountainBackdrop("206,196,176","180,170,150");
  celestialOrb(0xffe9c4,5,16,15,-42);
@@ -1448,7 +1448,7 @@ function sceneEnding(){
 function sceneGallery(){
  S.galleryActive=true;
  document.body.classList.add("light");
- palette(0xaea892,0xd8d0bc,0xc6bfac,.003);atmosphere(0xfff2dc,.013);
+ palette(0xaea892,0xd8d0bc,0xc6bfac,.0018);atmosphere(0xfff2dc,.006);
  ground(0xd2cbb8);
  mountainBackdrop("206,198,180","182,174,158");
  celestialOrb(0xfff4dc,8,16,14,-42);
