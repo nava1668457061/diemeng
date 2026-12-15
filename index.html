@@ -56,8 +56,12 @@ canvas{position:fixed;inset:0;z-index:0;display:block;touch-action:none;}
 #intro p{margin-top:14px;font-size:17px;letter-spacing:.42em;text-indent:.42em;color:var(--dim);}
 #enterBtn{margin-top:30px;padding:14px 56px;font-size:18px;letter-spacing:.5em;text-indent:.5em;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:40px;cursor:pointer;transition:all .5s;}
 #enterBtn:hover{background:rgba(233,201,205,.25);box-shadow:0 0 26px rgba(233,201,205,.4);}
-#quote{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);font-size:clamp(17px,2.6vw,22px);letter-spacing:.35em;text-indent:.35em;color:#4b554f;opacity:0;transition:opacity 2.5s;text-shadow:0 1px 0 rgba(255,255,255,.5);white-space:nowrap;}
+#quote{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);font-size:clamp(17px,2.6vw,22px);letter-spacing:.35em;text-indent:.35em;color:#4b554f;opacity:0;transition:opacity 2.5s;text-shadow:0 1px 0 rgba(255,255,255,.5);white-space:nowrap;}
 #quote.show{opacity:.95;}
+/* 数据层 · 匿名共感计数：通关后轻描淡写地展示本地统计，不收集任何个人信息 */
+#resonance{position:absolute;left:50%;bottom:19%;transform:translateX(-50%);font-size:clamp(12px,1.7vw,14px);letter-spacing:.22em;text-indent:.22em;color:#6b746e;opacity:0;transition:opacity 2.2s;text-align:center;white-space:nowrap;pointer-events:none;text-shadow:0 1px 0 rgba(255,255,255,.55);}
+#resonance.show{opacity:.86;}
+#resonance b{font-weight:400;color:#7c8a80;}
 #replayBtn{position:absolute;left:50%;bottom:5%;transform:translate(-50%,14px);pointer-events:none;cursor:pointer;padding:13px 46px;font-size:16px;letter-spacing:.4em;text-indent:.4em;color:#5a635c;background:rgba(252,249,240,.5);border:1px solid rgba(90,99,92,.4);border-radius:40px;backdrop-filter:blur(6px);opacity:0;transition:opacity .9s,transform .9s,background .3s;}
 #replayBtn.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;}
 #replayBtn:hover{background:rgba(233,201,205,.4);}
@@ -71,7 +75,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;touch-action:none;}
 @media (orientation:portrait) and (pointer:coarse) and (max-width:900px){
   #rotateHint{display:flex;}
 }
-body.prestart #topbar,body.prestart #controls,body.prestart #mobileControls,body.prestart #crosshair,body.prestart #objective,body.prestart #prompt,body.prestart #actionBtn,body.prestart #inventory,body.prestart #replayBtn,body.prestart #guide,body.prestart #feedback{display:none!important;}
+body.prestart #topbar,body.prestart #controls,body.prestart #mobileControls,body.prestart #crosshair,body.prestart #objective,body.prestart #prompt,body.prestart #actionBtn,body.prestart #inventory,body.prestart #replayBtn,body.prestart #guide,body.prestart #feedback,body.prestart #resonance{display:none!important;}
 @media (orientation:landscape) and (pointer:coarse){
   #intro h1{font-size:60px;}
   #intro p{margin-top:8px;font-size:14px;}
@@ -137,6 +141,8 @@ body.prestart #topbar,body.prestart #controls,body.prestart #mobileControls,body
   #actionBtn{width:54px;height:54px;right:12px;bottom:10px;font-size:13px;}
   #prompt{top:calc(50% + 28px);font-size:13.5px;}
   #replayBtn{font-size:13px;padding:9px 28px;bottom:3%;}
+  #quote{bottom:15%;font-size:15px;}
+  #resonance{bottom:22%;font-size:11.5px;letter-spacing:.16em;text-indent:.16em;}
 }
 /* 游戏内不再常驻操作说明：封面已完整说明，避免与目标条重叠、减少画面文字 */
 #controls,#mobileControls{display:none!important;}
@@ -158,6 +164,7 @@ body.prestart #topbar,body.prestart #controls,body.prestart #mobileControls,body
   <button id="actionBtn">触碰</button>
   <div id="joystick"><div id="stick"></div></div>
   <div id="quote">周与蝶，各有其真，相融而不相害。</div>
+  <div id="resonance"></div>
   <button id="replayBtn">再入蝶梦</button>
   <div id="intro"><h1>蝶梦</h1><p>不知蝶梦我 · 亦知两相安</p>
     <div id="howto">
@@ -182,7 +189,42 @@ document.body.classList.add("prestart");
 const $=s=>document.querySelector(s);
 const objectiveEl=$("#objective"),promptEl=$("#prompt"),toastEl=$("#toast"),
       invEl=$("#inventory"),actionBtn=$("#actionBtn"),veil=$("#veil"),quoteEl=$("#quote"),
-      guideEl=$("#guide"),feedbackEl=$("#feedback");
+      guideEl=$("#guide"),feedbackEl=$("#feedback"),resonanceEl=$("#resonance");
+
+/* =================== 数据层：匿名共感计数（纯本地，不收集个人信息） ===================
+   只在本机留存匿名数字：入梦次数、累计解开意象、走完梦境的次数、最近入梦时间。
+   不含姓名 / 手机 / 位置 / 任何身份信息；不联网、不上传。
+   在隐私模式或禁用存储的浏览器上会静默降级为内存记录，不影响游玩。 */
+const Store=(()=>{
+  const KEY="diemeng.resonance.v1";
+  const blank=()=>({dreams:0,fragments:0,completes:0,last:0});
+  let mem=blank(),ok=true;
+  function read(){
+    try{
+      const raw=localStorage.getItem(KEY);
+      if(!raw){mem=blank();return mem;}
+      const d=JSON.parse(raw);
+      mem={dreams:Math.max(0,d.dreams|0),fragments:Math.max(0,d.fragments|0),
+           completes:Math.max(0,d.completes|0),last:d.last|0};
+    }catch(e){ok=false;mem=blank();}
+    return mem;
+  }
+  function write(){
+    if(!ok)return;
+    try{localStorage.setItem(KEY,JSON.stringify(mem));}catch(e){ok=false;}
+  }
+  function bump(field,n){
+    mem[field]+=(n||1);mem.last=Date.now();write();return mem[field];
+  }
+  read();
+  return {
+    dream:()=>bump("dreams"),
+    fragment:()=>bump("fragments"),
+    complete:()=>bump("completes"),
+    snapshot:()=>({dreams:mem.dreams,fragments:mem.fragments,completes:mem.completes}),
+    clear(){mem=blank();try{localStorage.removeItem(KEY);}catch(e){} }
+  };
+})();
 
 /* =================== 渲染器 / 场景 / 相机 =================== */
 const scene=new THREE.Scene();
@@ -429,6 +471,7 @@ function clearWorld(){
   guideEl.innerHTML="";feedbackEl.innerHTML="";
   quoteEl.classList.remove("show");
   const rb=$("#replayBtn");if(rb)rb.classList.remove("show");
+  resonanceEl.classList.remove("show");resonanceEl.innerHTML="";
   document.body.classList.remove("light");
   S.waterTex=null;S.drifters=[];S.ripples=[];S.orbiters=[];
 }
@@ -1263,7 +1306,7 @@ function placeFragment(type,x,y,z){const f=makeFragment(type);f.position.set(x,y
  S.fragments.push(f);
  addInteract(f,"拾取「"+type+"」",()=>{
    if(S.inventory.includes(type)){toast("已有 "+type);return;}
-   S.inventory.push(type);Sound.chime();feedback("拾得 "+type);renderInventory();
+   S.inventory.push(type);Store.fragment();Sound.chime();feedback("拾得 "+type);renderInventory();
    f.userData.picked=true;world.remove(f);S.fragments=S.fragments.filter(v=>v!==f);
    interactables=interactables.filter(h=>h.userData.it.label!=="拾取「"+type+"」");
  },6);
@@ -1470,7 +1513,14 @@ function sceneGallery(){
    b.userData.restX=rx;b.userData.restY=ry;b.userData.restZ=-5.5+(Math.random()*.12);
    b.userData.settled=false;
  },500+i*260);
- setTimeout(()=>{if(!S.galleryActive)return;quoteEl.classList.add("show");
+ setTimeout(()=>{if(!S.galleryActive)return;
+   const total=Store.complete();
+   if(total>0){
+     const snap=Store.snapshot();
+     resonanceEl.innerHTML="这场梦已被人走过 <b>"+snap.completes+"</b> 次 · 共拾起 <b>"+snap.fragments+"</b> 片意象 · 只记匿名数字，不留姓名";
+     resonanceEl.classList.add("show");
+   }
+   quoteEl.classList.add("show");
    setTimeout(()=>{if(S.galleryActive)$("#replayBtn").classList.add("show");},2600);},500+GN*260+1200);
  P.pos.set(0,1.65,4);P.yaw=0;P.pitch=0;
  setObjective("万蝶归来");
@@ -1671,6 +1721,7 @@ $("#enterBtn").addEventListener("click",()=>{
  Sound.start();Sound.soft();
  $("#intro").classList.add("hide");
  document.body.classList.remove("prestart");
+ Store.dream();
  setTimeout(()=>{clearWorld();scenePrologue();S.mode="prologue";},700);
 });
 $("#replayBtn").addEventListener("click",()=>{
@@ -1680,7 +1731,7 @@ $("#replayBtn").addEventListener("click",()=>{
  go(scenePrologue);
 });
 // 调试入口（便于自动化验证，不影响正常游玩）
-window.__diemeng={go,scenePrologue,sceneAct1,sceneAct2,sceneAct3,sceneEnding,sceneGallery,S,P,useOnCocoon};
+window.__diemeng={go,scenePrologue,sceneAct1,sceneAct2,sceneAct3,sceneEnding,sceneGallery,S,P,useOnCocoon,Store};
 })();
 </script>
 </body>
